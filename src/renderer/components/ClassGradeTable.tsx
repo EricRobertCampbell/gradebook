@@ -130,14 +130,7 @@ export function ClassGradeTable({
     thead.querySelectorAll("tr").forEach((row) => observer.observe(row));
 
     return () => observer.disconnect();
-  }, [
-    headerRows,
-    gradebook,
-    collapsedCategories,
-    collapsedSubcategories,
-    visibleGoals,
-    addedGoals,
-  ]);
+  }, [headerRows, gradebook, collapsedCategories, collapsedSubcategories, addedGoals]);
 
   async function persistCategoryOrder(orderedIds: Array<number>): Promise<void> {
     setTableError(null);
