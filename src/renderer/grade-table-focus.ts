@@ -5,10 +5,6 @@ interface WorkMarkFocusTarget {
   };
 }
 
-function isWorkMarkFocusTarget(value: object): value is WorkMarkFocusTarget {
-  return "closest" in value && typeof Reflect.get(value, "closest") === "function";
-}
-
 export function focusedWorkIdFromEventTarget(
   target: EventTarget | WorkMarkFocusTarget | null,
 ): number | null {
@@ -24,4 +20,8 @@ export function focusedWorkIdFromEventTarget(
 
   const id = Number(raw);
   return Number.isInteger(id) ? id : null;
+}
+
+function isWorkMarkFocusTarget(value: object): value is WorkMarkFocusTarget {
+  return "closest" in value && typeof Reflect.get(value, "closest") === "function";
 }

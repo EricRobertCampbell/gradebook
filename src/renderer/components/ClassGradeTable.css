@@ -179,7 +179,7 @@
 }
 
 .grade-header-name {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -190,9 +190,11 @@
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.grade-header[data-actions-crowded] .grade-header-name {
+  flex: 1 1 auto;
 }
 
 .grade-table-group-header > .grade-header,
@@ -202,7 +204,7 @@
   z-index: 1;
   box-sizing: border-box;
   width: max-content;
-  max-width: min(100%, calc(100vw - var(--grade-table-student-width) - 6rem));
+  max-width: min(100%, var(--grade-table-chip-max-width, 100%));
   padding: 0.05rem 0.2rem;
   background: var(--colour-secondary);
   align-items: flex-start;

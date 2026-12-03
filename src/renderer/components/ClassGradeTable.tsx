@@ -112,21 +112,23 @@ export function ClassGradeTable({
         return;
       }
 
+      const scroll = table.closest(".grade-table-scroll");
       const studentHeader = thead.querySelector(".grade-table-student");
+      let studentWidth = 0;
       if (studentHeader instanceof HTMLElement) {
-        table.style.setProperty(
-          "--grade-table-student-width",
-          `${studentHeader.getBoundingClientRect().width}px`,
-        );
+        studentWidth = studentHeader.getBoundingClientRect().width;
+        table.style.setProperty("--grade-table-student-width", `${studentWidth}px`);
+      }
+
+      if (scroll instanceof HTMLElement) {
+        const chipMaxWidth = Math.max(0, scroll.clientWidth - studentWidth);
+        table.style.setProperty("--grade-table-chip-max-width", `${chipMaxWidth}px`);
       }
 
       let offset = 0;
-      const rows = thead.querySelectorAll("tr");
-      rows.forEach((row, index) => {
+      thead.querySelectorAll("tr").forEach((row, index) => {
         table.style.setProperty(`--grade-header-row-${index + 1}-top`, `${offset}px`);
-        const height = row.getBoundingClientRect().height;
-        table.style.setProperty(`--grade-header-row-${index + 1}-height`, `${height}px`);
-        offset += height;
+        offset += row.getBoundingClientRect().height;
       });
     }
 
@@ -139,6 +141,10 @@ export function ClassGradeTable({
     const studentHeader = thead.querySelector(".grade-table-student");
     if (studentHeader instanceof HTMLElement) {
       observer.observe(studentHeader);
+    }
+    const scroll = table.closest(".grade-table-scroll");
+    if (scroll instanceof HTMLElement) {
+      observer.observe(scroll);
     }
 
     return () => observer.disconnect();
@@ -683,8 +689,73 @@ function HeaderLabel({
   onToggleCollapse?: () => void;
   collapseLabel?: string;
 }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const actions = actionsRef.current;
+    if (!root || !actions) {
+      return;
+    }
+
+    function updateActionCrowding(): void {
+      if (!root || !actions) {
+        return;
+      }
+
+      const wasCrowded = actions.hidden;
+      if (wasCrowded) {
+        actions.hidden = false;
+        actions.inert = false;
+      }
+
+      const overflows = root.scrollWidth > root.clientWidth + 1;
+
+      if (wasCrowded) {
+        actions.hidden = true;
+        actions.inert = true;
+      }
+
+      if (overflows && !wasCrowded) {
+        actions.hidden = true;
+        actions.inert = true;
+        root.dataset.actionsCrowded = "true";
+        return;
+      }
+
+      if (!overflows && wasCrowded) {
+        actions.hidden = false;
+        actions.inert = false;
+        delete root.dataset.actionsCrowded;
+      }
+    }
+
+    updateActionCrowding();
+    const observer = new ResizeObserver(() => {
+      updateActionCrowding();
+    });
+    observer.observe(root);
+
+    return () => observer.disconnect();
+  }, [
+    name,
+    description,
+    detail,
+    weight,
+    editLabel,
+    dataHref,
+    dataLabel,
+    addLabel,
+    addWorkLabel,
+    excuseLabel,
+    addGoalLabel,
+    collapsed,
+    collapseLabel,
+  ]);
+
   return (
-    <div className="grade-header">
+    <div className="grade-header" ref={rootRef}>
       <div className="grade-header-title">
         {onToggleCollapse && collapseLabel ? (
           <button
@@ -700,7 +771,7 @@ function HeaderLabel({
         <span className="grade-header-name" title={name}>
           {name}
         </span>
-        <span className="grade-header-actions">
+        <span className="grade-header-actions" ref={actionsRef}>
           <button
             type="button"
             className="grade-header-edit"
