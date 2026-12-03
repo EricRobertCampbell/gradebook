@@ -59,14 +59,18 @@ Skills live under [`.agents/skills/`](.agents/skills/). Each skill has a `SKILL.
 | [`plan-feature`](.agents/skills/plan-feature/SKILL.md) | Research the repo and write `.ai/plans/<slug>/`. Do not implement. |
 | [`review-plan`](.agents/skills/review-plan/SKILL.md) | Skeptical review of a plan; write `plan-review.md`. |
 | [`implement-feature`](.agents/skills/implement-feature/SKILL.md) | Implement from a plan (or a small task without one). |
+| [`runthrough-feature`](.agents/skills/runthrough-feature/SKILL.md) | Run plan → review-plan → implement → code-review (then comment triage) in one autonomous pass. |
 
 Typical order for substantial work: `/requirements` → `/plan-feature` → `/review-plan` → human approval → `/implement-feature` → `/code-review`.
+
+For an autonomous end-to-end pass that skips the intermediate human gates: `/runthrough-feature`.
 
 ### Code review
 
 | Skill | When to use |
 | --- | --- |
 | [`code-review`](.agents/skills/code-review/SKILL.md) | Orchestrates the specialised reviews and consolidates findings. |
+| [`categorize-comments`](.agents/skills/categorize-comments/SKILL.md) | Triage review findings into address, band-aid, defer, or ignore. |
 | [`general-review`](.agents/skills/general-review/SKILL.md) | Correctness, maintainability, architecture guidance (always part of code review). |
 | [`backend-review`](.agents/skills/backend-review/SKILL.md) | `src/main/**`, `src/preload/**`, `drizzle/**`. |
 | [`frontend-review`](.agents/skills/frontend-review/SKILL.md) | `src/renderer/**`. |
