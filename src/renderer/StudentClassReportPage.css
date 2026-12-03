@@ -12,7 +12,17 @@
 .individual-report-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.55rem;
+  justify-content: flex-end;
+}
+
+.individual-report-print-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  color: var(--colour-secondary);
 }
 
 .individual-report-fullname {
@@ -109,6 +119,10 @@
 }
 
 @media print {
+  .mark-point-cloud--omit-print {
+    display: none;
+  }
+
   .individual-report-heading {
     align-items: flex-end;
   }

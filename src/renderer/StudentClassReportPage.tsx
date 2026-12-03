@@ -19,6 +19,7 @@ import type {
   StudentGradeRow,
   StudentWorkGrade,
 } from "../shared/ipc";
+import { markContributionPoints } from "../shared/mark-contributions";
 import { personDisplayName, personFullName } from "../shared/person-name";
 import { getClassById } from "./classes";
 import "./components/common/ActionButton.css";
@@ -26,6 +27,7 @@ import "./components/common/BackLink.css";
 import { ErrorDisplay } from "./components/common/ErrorDisplay";
 import { GraphIcon } from "./components/common/icons/GraphIcon";
 import "./components/common/icons/icon-button.css";
+import { MarkPointCloudPanel } from "./components/MarkPointCloudPanel";
 import { describeError, type DisplayError } from "./errors";
 import { numberInputValue } from "./form-numbers";
 import { getClassGradebook } from "./grading";
@@ -46,6 +48,7 @@ export function StudentClassReportPage() {
   const [categories, setCategories] = useState<ClassGradebook["categories"]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<DisplayError | null>(null);
+  const [includePointCloudInPrint, setIncludePointCloudInPrint] = useState(true);
 
   const loadReport = useCallback(async () => {
     if (!studentId || !classId) {
@@ -97,6 +100,8 @@ export function StudentClassReportPage() {
   const classHref = schoolClass && schoolYear ? classPath(schoolYear.id, schoolClass.id) : "/";
   const studentHref = studentId ? studentPath(studentId) : "/";
   const dataHref = studentId && classId ? studentClassDataPath(studentId, classId) : studentHref;
+  const pointCloudPoints = row ? markContributionPoints(categories, row) : [];
+  const hasPointCloudPoints = pointCloudPoints.length > 0;
 
   return (
     <>
@@ -118,6 +123,16 @@ export function StudentClassReportPage() {
             <Link to={dataHref} className="icon-button" aria-label="Student class data">
               <GraphIcon />
             </Link>
+            {hasPointCloudPoints ? (
+              <label className="individual-report-print-option">
+                <input
+                  type="checkbox"
+                  checked={includePointCloudInPrint}
+                  onChange={(event) => setIncludePointCloudInPrint(event.target.checked)}
+                />
+                Include point cloud when printing
+              </label>
+            ) : null}
             <button
               type="button"
               className="action-button action-button--secondary"
@@ -136,6 +151,15 @@ export function StudentClassReportPage() {
       ) : null}
 
       <ErrorDisplay error={error} />
+
+      {row ? (
+        <MarkPointCloudPanel
+          categories={categories}
+          studentRow={row}
+          points={pointCloudPoints}
+          omitFromPrint={!includePointCloudInPrint}
+        />
+      ) : null}
 
       {row ? <IndividualReportTable categories={categories} row={row} /> : null}
 
