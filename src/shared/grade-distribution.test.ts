@@ -10,6 +10,7 @@ import {
   findClassWork,
   listCategoryScopes,
   listClassWorks,
+  pointCloudJitter,
   raincloudAxisPercent,
   raincloudJitter,
   workDistribution,
@@ -267,6 +268,23 @@ describe("raincloudJitter", () => {
     expect(raincloudJitter(unique)).toEqual([0, 0]);
     expect(raincloudJitter(edges)).toEqual([1, -1]);
     expect(raincloudJitter(tied)).toEqual(raincloudJitter(tied));
+  });
+});
+
+describe("pointCloudJitter", () => {
+  it("spreads tied grades by work id and leaves unique grades centred", () => {
+    const tied = [
+      { percent: 0.5, workId: 20 },
+      { percent: 0.5, workId: 10 },
+    ];
+    const unique = [
+      { percent: 0.2, workId: 1 },
+      { percent: 0.8, workId: 2 },
+    ];
+
+    expect(pointCloudJitter(tied)).toEqual([1, -1]);
+    expect(pointCloudJitter(unique)).toEqual([0, 0]);
+    expect(pointCloudJitter(tied)).toEqual(pointCloudJitter(tied));
   });
 });
 

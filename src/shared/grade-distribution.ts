@@ -219,27 +219,46 @@ export function raincloudAxisPercent(percent: number): number {
 }
 
 export function raincloudJitter(marks: Array<WorkMark>): Array<number> {
+  return axisJitter(
+    marks.map((mark) => ({
+      axis: raincloudAxisPercent(mark.percent),
+      key: mark.studentId,
+    })),
+  );
+}
+
+export function pointCloudJitter(
+  points: Array<{ percent: number; workId: number }>,
+): Array<number> {
+  return axisJitter(
+    points.map((point) => ({
+      axis: raincloudAxisPercent(point.percent),
+      key: point.workId,
+    })),
+  );
+}
+
+function axisJitter(points: Array<{ axis: number; key: number }>): Array<number> {
   const groups = new Map<number, Array<number>>();
 
-  marks.forEach((mark, index) => {
-    const axis = raincloudAxisPercent(mark.percent);
-    const group = groups.get(axis) ?? [];
+  points.forEach((point, index) => {
+    const group = groups.get(point.axis) ?? [];
     group.push(index);
-    groups.set(axis, group);
+    groups.set(point.axis, group);
   });
 
-  const offsets = marks.map(() => 0);
+  const offsets = points.map(() => 0);
 
   for (const indexes of groups.values()) {
     const ordered = [...indexes].sort((left, right) => {
-      const leftId = marks[left]?.studentId ?? 0;
-      const rightId = marks[right]?.studentId ?? 0;
-      return leftId - rightId;
+      const leftKey = points[left]?.key ?? 0;
+      const rightKey = points[right]?.key ?? 0;
+      return leftKey - rightKey;
     });
     const span = ordered.length - 1;
 
-    ordered.forEach((markIndex, position) => {
-      offsets[markIndex] = span === 0 ? 0 : (position - span / 2) / (span / 2);
+    ordered.forEach((pointIndex, position) => {
+      offsets[pointIndex] = span === 0 ? 0 : (position - span / 2) / (span / 2);
     });
   }
 

@@ -61,3 +61,25 @@ export function referenceMarkLines(
     },
   ];
 }
+
+export function pointCloudReferenceMarkLines(
+  annotations: DistributionAnnotations,
+  colours: ChartColours,
+  courseAveragePercent: number | null,
+): Array<ReferenceMarkLine> {
+  const lines = referenceMarkLines(annotations, colours);
+
+  if (courseAveragePercent === null) {
+    return lines;
+  }
+
+  return [
+    ...lines,
+    {
+      xAxis: courseAveragePercent,
+      name: "Average",
+      label: { formatter: "Average" },
+      lineStyle: { color: colours.density, type: "dotted", width: 2 },
+    },
+  ];
+}

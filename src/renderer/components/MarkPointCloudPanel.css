@@ -1,0 +1,16 @@
+.mark-point-cloud {
+  margin-block: 1.5rem;
+}
+
+.mark-point-cloud-chart-label {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.mark-point-cloud-chart-card {
+  border: 1px solid var(--paper-dark);
+  border-radius: 0.5rem;
+  background: var(--paper-light);
+  padding: 0.5rem;
+}

@@ -7,6 +7,7 @@ import { personDisplayName } from "../shared/person-name";
 import { getClassById } from "./classes";
 import "./components/common/BackLink.css";
 import { ErrorDisplay } from "./components/common/ErrorDisplay";
+import { MarkPointCloudPanel } from "./components/MarkPointCloudPanel";
 import { StudentCategoryDataSection } from "./components/StudentCategoryDataSection";
 import { GradeDistributionPanel } from "./components/WorkDistributionPanel";
 import { describeError, type DisplayError } from "./errors";
@@ -76,6 +77,10 @@ export function StudentClassDataPage() {
   const studentHref = studentId ? studentPath(studentId) : "/";
   const reportHref =
     studentId && classId ? studentClassReportPath(studentId, classId) : studentHref;
+  const studentRow =
+    student && gradebook
+      ? (gradebook.students.find((row) => row.student.id === student.id) ?? null)
+      : null;
 
   return (
     <div className="student-class-data-page">
@@ -97,6 +102,10 @@ export function StudentClassDataPage() {
 
       {!loading && !error && student && gradebook ? (
         <>
+          {studentRow ? (
+            <MarkPointCloudPanel categories={gradebook.categories} studentRow={studentRow} />
+          ) : null}
+
           <GradeDistributionPanel
             title="Course average"
             emptyMessage="No course averages yet. Enter grades in the class table."

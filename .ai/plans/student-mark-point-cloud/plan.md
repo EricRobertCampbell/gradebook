@@ -1,8 +1,8 @@
 # Plan
 
-Status: Approved
+Status: Done
 
-Approved on 2026-12-03 by `/runthrough-feature` after `/review-plan` (non-blocking review; important issues folded into the checklist).
+Approved on 2026-12-03 by `/runthrough-feature` after `/review-plan` (non-blocking review; important issues folded into the checklist). Implementation completed the same day; `npm run check` passed.
 
 ## Objective
 
@@ -21,17 +21,17 @@ Requirements: `.ai/requirements/student-mark-point-cloud.md`.
 
 Requirements coverage:
 
-| Requirement | Where this plan meets it |
-| --- | --- |
-| 1–3. Point cloud of that student’s marks | `markContributionPoints` + chart; one point per countable leaf |
-| 2. Both surfaces | `StudentClassDataPage`, `StudentClassReportPage` |
-| 4. X = grade | Scatter x from `raincloudAxisPercent` |
-| 5. Y = jitter | `pointCloudJitter` by workId |
-| 6. Size = contribution % of final grade | `symbolSize` from contribution share |
-| 7. Colour by category | Stable palette by category id/order |
-| 8–10. Cutoff, goal, course average | Point-cloud-only reference lines |
-| 11. Pure tested helper | `src/shared/mark-contributions.ts` + Vitest |
-| 12. Print option | Checkbox on individual report; print CSS hide when off |
+| Requirement                                     | Where this plan meets it                                              |
+| ----------------------------------------------- | --------------------------------------------------------------------- |
+| 1–3. Point cloud of that student’s marks        | `markContributionPoints` + chart; one point per countable leaf        |
+| 2. Both surfaces                                | `StudentClassDataPage`, `StudentClassReportPage`                      |
+| 4. X = grade                                    | Scatter x from `raincloudAxisPercent`                                 |
+| 5. Y = jitter                                   | `pointCloudJitter` by workId                                          |
+| 6. Size = contribution % of final grade         | `symbolSize` from contribution share                                  |
+| 7. Colour by category                           | Stable palette by category id/order                                   |
+| 8–10. Cutoff, goal, course average              | Point-cloud-only reference lines                                      |
+| 11. Pure tested helper                          | `src/shared/mark-contributions.ts` + Vitest                           |
+| 12. Print option                                | Checkbox on individual report; print CSS hide when off                |
 | Implied empty / countable / no histogram change | Empty message; reuse countable rules; leave distribution charts alone |
 
 ## Out of scope
