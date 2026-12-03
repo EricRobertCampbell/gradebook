@@ -29,6 +29,7 @@ import "./components/common/icons/icon-button.css";
 import { describeError, type DisplayError } from "./errors";
 import { numberInputValue } from "./form-numbers";
 import { getClassGradebook } from "./grading";
+import { individualReportDocumentTitle } from "./individual-report-document-title";
 import { classPath, parseRouteId, studentClassDataPath, studentPath } from "./paths";
 import { getSchoolYear } from "./school-years";
 import "./StudentClassReportPage.css";
@@ -94,6 +95,23 @@ export function StudentClassReportPage() {
     void loadReport();
   }, [loadReport]);
 
+  useEffect(() => {
+    const previousTitle = document.title;
+    const nextTitle = individualReportDocumentTitle({
+      studentDisplayName: student ? personDisplayName(student) : null,
+      classDisplayName: schoolClass?.displayName,
+      schoolYearName: schoolYear?.name,
+    });
+
+    if (nextTitle) {
+      document.title = nextTitle;
+    }
+
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [schoolClass, schoolYear, student]);
+
   const classHref = schoolClass && schoolYear ? classPath(schoolYear.id, schoolClass.id) : "/";
   const studentHref = studentId ? studentPath(studentId) : "/";
   const dataHref = studentId && classId ? studentClassDataPath(studentId, classId) : studentHref;
@@ -102,7 +120,7 @@ export function StudentClassReportPage() {
     <>
       <div className="individual-report-heading">
         <div>
-          <p className="eyebrow">Individual report</p>
+          <p className="eyebrow no-print">Individual report</p>
           <h1>{student ? personDisplayName(student) : "Student"}</h1>
           {student && personFullName(student) !== personDisplayName(student) ? (
             <p className="individual-report-fullname">{personFullName(student)}</p>
@@ -130,12 +148,16 @@ export function StudentClassReportPage() {
       </div>
 
       {loading ? (
-        <p className="muted" aria-live="polite">
+        <p className="muted no-print" aria-live="polite">
           Loading report…
         </p>
       ) : null}
 
-      <ErrorDisplay error={error} />
+      {error ? (
+        <div className="no-print">
+          <ErrorDisplay error={error} />
+        </div>
+      ) : null}
 
       {row ? <IndividualReportTable categories={categories} row={row} /> : null}
 

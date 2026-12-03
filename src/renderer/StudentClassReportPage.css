@@ -109,6 +109,10 @@
 }
 
 @media print {
+  .individual-report-actions {
+    display: none;
+  }
+
   .individual-report-heading {
     align-items: flex-end;
   }
