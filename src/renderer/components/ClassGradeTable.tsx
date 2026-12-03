@@ -30,6 +30,7 @@ import { personDisplayName } from "../../shared/person-name";
 import { describeError, type DisplayError } from "../errors";
 import { parseRequiredNumber } from "../form-numbers";
 import { handleGradeMarkKeyDown } from "../grade-mark-navigation";
+import { focusedWorkIdFromEventTarget } from "../grade-table-focus";
 import {
   clearAssessmentMark,
   reorderCategories,
@@ -83,6 +84,9 @@ export function ClassGradeTable({
     () => new Set(),
   );
   const [addedGoals, setAddedGoals] = useState<ReadonlySet<string>>(() => new Set());
+  const [focusedWorkId, setFocusedWorkId] = useState<number | null>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const theadRef = useRef<HTMLTableSectionElement>(null);
   const visibleGoals = visibleGoalColumns(gradebook, addedGoals);
   const showSubcategoryRow = gradebook.categories.some(
     (category) => !categoryIsCollapsed(category, collapsedCategories),
@@ -95,6 +99,45 @@ export function ClassGradeTable({
       ),
   );
   const headerRows = 1 + (showSubcategoryRow ? 1 : 0) + (showWorkRow ? 1 : 0);
+
+  useEffect(() => {
+    const table = tableRef.current;
+    const thead = theadRef.current;
+    if (!table || !thead) {
+      return;
+    }
+
+    function measureHeaderOffsets(): void {
+      if (!table || !thead) {
+        return;
+      }
+
+      let offset = 0;
+      const rows = thead.querySelectorAll("tr");
+      rows.forEach((row, index) => {
+        table.style.setProperty(`--grade-header-row-${index + 1}-top`, `${offset}px`);
+        const height = row.getBoundingClientRect().height;
+        table.style.setProperty(`--grade-header-row-${index + 1}-height`, `${height}px`);
+        offset += height;
+      });
+    }
+
+    measureHeaderOffsets();
+    const observer = new ResizeObserver(() => {
+      measureHeaderOffsets();
+    });
+    observer.observe(thead);
+    thead.querySelectorAll("tr").forEach((row) => observer.observe(row));
+
+    return () => observer.disconnect();
+  }, [
+    headerRows,
+    gradebook,
+    collapsedCategories,
+    collapsedSubcategories,
+    visibleGoals,
+    addedGoals,
+  ]);
 
   async function persistCategoryOrder(orderedIds: Array<number>): Promise<void> {
     setTableError(null);
@@ -173,8 +216,21 @@ export function ClassGradeTable({
         <p className="muted">No categories yet. Add a category to start recording marks.</p>
       ) : null}
       <div className="grade-table-scroll">
-        <table className="grade-table">
-          <thead>
+        <table
+          ref={tableRef}
+          className="grade-table"
+          onFocusCapture={(event) => {
+            const workId = focusedWorkIdFromEventTarget(event.target);
+            if (workId !== null) {
+              setFocusedWorkId(workId);
+            }
+          }}
+          onBlurCapture={(event) => {
+            const nextWorkId = focusedWorkIdFromEventTarget(event.relatedTarget);
+            setFocusedWorkId(nextWorkId);
+          }}
+        >
+          <thead ref={theadRef}>
             <tr>
               <th className="grade-table-student" rowSpan={headerRows}>
                 Student
@@ -187,7 +243,10 @@ export function ClassGradeTable({
                 return (
                   <Fragment key={category.id}>
                     <th
-                      className={collapsed ? "grade-table-header-bottom" : undefined}
+                      className={headerCellClassName([
+                        "grade-table-group-header",
+                        collapsed ? "grade-table-header-bottom" : null,
+                      ])}
                       colSpan={categoryHeaderSpan(
                         category,
                         visibleGoals,
@@ -281,6 +340,7 @@ export function ClassGradeTable({
                       category={category}
                       collapsedSubcategories={collapsedSubcategories}
                       visibleGoals={visibleGoals}
+                      focusedWorkId={focusedWorkId}
                       onRevealGoal={revealGoal}
                       subcategoryRowSpan={showWorkRow ? 2 : 1}
                       onToggleSubcategory={(subcategoryId) =>
@@ -334,8 +394,12 @@ export function ClassGradeTable({
                           return [
                             <th
                               key={work.id}
-                              className="grade-table-work"
+                              className={headerCellClassName([
+                                "grade-table-work",
+                                focusedWorkId === work.id ? "grade-table-work--active" : null,
+                              ])}
                               colSpan={2}
+                              data-work-id={work.id}
                               {...sortableListProps(
                                 `subcategory-works-${subcategory.id}`,
                                 String(work.id),
@@ -439,6 +503,7 @@ function CategorySubheaders({
   category,
   collapsedSubcategories,
   visibleGoals,
+  focusedWorkId,
   onRevealGoal,
   subcategoryRowSpan,
   onToggleSubcategory,
@@ -452,6 +517,7 @@ function CategorySubheaders({
   category: GradeCategory;
   collapsedSubcategories: ReadonlySet<number>;
   visibleGoals: VisibleGoals;
+  focusedWorkId: number | null;
   onRevealGoal: (key: string) => void;
   subcategoryRowSpan: number;
   onToggleSubcategory: (subcategoryId: number) => void;
@@ -472,9 +538,14 @@ function CategorySubheaders({
           return (
             <Fragment key={`category-work-${work.id}`}>
               <th
-                className="grade-table-work grade-table-header-bottom"
+                className={headerCellClassName([
+                  "grade-table-work",
+                  "grade-table-header-bottom",
+                  focusedWorkId === work.id ? "grade-table-work--active" : null,
+                ])}
                 colSpan={2}
                 rowSpan={subcategoryRowSpan}
+                data-work-id={work.id}
                 {...sortableListProps(
                   `category-children-${category.id}`,
                   categoryChildToken("work", work.id),
@@ -508,7 +579,10 @@ function CategorySubheaders({
         return (
           <Fragment key={subcategory.id}>
             <th
-              className={collapsed ? "grade-table-header-bottom" : undefined}
+              className={headerCellClassName([
+                "grade-table-group-header",
+                collapsed ? "grade-table-header-bottom" : null,
+              ])}
               colSpan={subcategoryHeaderSpan(subcategory, visibleGoals, collapsedSubcategories)}
               rowSpan={collapsed ? subcategoryRowSpan : undefined}
               {...sortableListProps(
@@ -618,50 +692,64 @@ function HeaderLabel({
             <ChevronIcon direction={collapsed ? "right" : "left"} />
           </button>
         ) : null}
-        <span>{name}</span>
-        <button type="button" className="grade-header-edit" aria-label={editLabel} onClick={onEdit}>
-          <PencilIcon />
-        </button>
-        {dataHref && dataLabel ? (
-          <Link to={dataHref} className="grade-header-edit" aria-label={dataLabel}>
-            <GraphIcon />
-          </Link>
-        ) : null}
-        {onAdd && addLabel ? (
-          <button type="button" className="grade-header-edit" aria-label={addLabel} onClick={onAdd}>
-            <PlusIcon />
-          </button>
-        ) : null}
-        {onAddWork && addWorkLabel ? (
+        <span className="grade-header-name" title={name}>
+          {name}
+        </span>
+        <span className="grade-header-actions">
           <button
             type="button"
             className="grade-header-edit"
-            aria-label={addWorkLabel}
-            onClick={onAddWork}
+            aria-label={editLabel}
+            onClick={onEdit}
           >
-            <PlusIcon />
+            <PencilIcon />
           </button>
-        ) : null}
-        {onExcuse && excuseLabel ? (
-          <button
-            type="button"
-            className="grade-header-edit"
-            aria-label={excuseLabel}
-            onClick={onExcuse}
-          >
-            <ExcuseIcon />
-          </button>
-        ) : null}
-        {onAddGoal && addGoalLabel ? (
-          <button
-            type="button"
-            className="grade-header-goal"
-            aria-label={addGoalLabel}
-            onClick={onAddGoal}
-          >
-            Goal
-          </button>
-        ) : null}
+          {dataHref && dataLabel ? (
+            <Link to={dataHref} className="grade-header-edit" aria-label={dataLabel}>
+              <GraphIcon />
+            </Link>
+          ) : null}
+          {onAdd && addLabel ? (
+            <button
+              type="button"
+              className="grade-header-edit"
+              aria-label={addLabel}
+              onClick={onAdd}
+            >
+              <PlusIcon />
+            </button>
+          ) : null}
+          {onAddWork && addWorkLabel ? (
+            <button
+              type="button"
+              className="grade-header-edit"
+              aria-label={addWorkLabel}
+              onClick={onAddWork}
+            >
+              <PlusIcon />
+            </button>
+          ) : null}
+          {onExcuse && excuseLabel ? (
+            <button
+              type="button"
+              className="grade-header-edit"
+              aria-label={excuseLabel}
+              onClick={onExcuse}
+            >
+              <ExcuseIcon />
+            </button>
+          ) : null}
+          {onAddGoal && addGoalLabel ? (
+            <button
+              type="button"
+              className="grade-header-goal"
+              aria-label={addGoalLabel}
+              onClick={onAddGoal}
+            >
+              Goal
+            </button>
+          ) : null}
+        </span>
       </div>
       {description ? <span className="grade-header-detail">{description}</span> : null}
       {detail ? <span className="grade-header-detail">{detail}</span> : null}
@@ -1748,4 +1836,8 @@ function formatSigned(value: number): string {
   }
 
   return String(value);
+}
+
+function headerCellClassName(parts: Array<string | null | undefined>): string {
+  return parts.filter((part): part is string => Boolean(part)).join(" ");
 }
