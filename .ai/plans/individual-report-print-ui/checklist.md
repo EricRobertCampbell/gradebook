@@ -4,7 +4,7 @@
 
 - [x] Add `no-print` to the report eyebrow, loading text, and a local wrapper around `ErrorDisplay` on `StudentClassReportPage` (do not change `ErrorDisplay.tsx` itself)
 - [x] In `StudentClassReportPage.css` `@media print`, hide `.individual-report-actions` with `display: none`
-- [x] In `App.css` `@media print`, harden `.no-print` with `display: none !important`
+- [x] In `App.css` `@media print`, harden `.no-print` as `body .no-print { display: none; }` (no `!important`)
 - [x] Add `individual-report-document-title` helper and set / restore `document.title` on the report page
 
 ## Verification

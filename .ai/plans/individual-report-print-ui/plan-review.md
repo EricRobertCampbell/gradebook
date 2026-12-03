@@ -39,7 +39,7 @@ None that should block implementation. Title segment rules above are an implemen
 
 - Root cause matches the code and the requirements Root Cause section.
 - Renderer-only scope respects process boundaries.
-- Belt-and-braces (page CSS + shared `!important`) matches the accepted technical improvements.
+- Belt-and-braces (page CSS + shared higher-specificity `body .no-print`) matches the accepted technical improvements.
 - Node-based regression fits the existing Vitest setup.
 - Audit of `window.print()` callers correctly collapses to a single page.
 

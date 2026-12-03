@@ -10,8 +10,9 @@ describe("individual report print styles", () => {
     const appCss = readRendererFile("App.css");
     const printBlock = mediaPrintBlock(appCss);
 
-    expect(printBlock).toMatch(/\.no-print\s*,|\.no-print\s*\{|,\s*\.no-print\b/);
-    expect(printBlock).toMatch(/display\s*:\s*none\s*!important/i);
+    expect(printBlock).toMatch(/body\s+\.no-print\b/);
+    expect(printBlock).toMatch(/display\s*:\s*none\b/i);
+    expect(printBlock).not.toMatch(/!important/i);
   });
 
   it("hides report actions in the page print stylesheet that also sets their flex layout", () => {

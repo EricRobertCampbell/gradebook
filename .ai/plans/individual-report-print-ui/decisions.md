@@ -1,10 +1,15 @@
 # Decisions — individual-report-print-ui
 
-## decision — Shared `.no-print` uses `!important` in print media
+## decision — Shared `.no-print` uses higher specificity, not `!important`
 
-- **Choice:** In `App.css` `@media print`, `.no-print { display: none !important; }`.
-- **Alternatives:** Higher-specificity selectors per page; only fix `.individual-report-actions` in the page CSS; a dedicated print stylesheet.
-- **Why:** Requirements ask for shared print-hide conventions stronger than ordinary layout `display`. `!important` on the utility is the smallest change that makes any later equal-specificity `display: flex` lose. Page-level hide for `.individual-report-actions` remains as defence in depth.
+- **Choice:** In `App.css` `@media print`, `body .no-print { display: none; }` (grouped with app bar / banner hides). Page CSS still hides `.individual-report-actions` under print.
+- **Alternatives:** `!important` on `.no-print`; only a page-local fix; a dedicated print stylesheet.
+- **Why:** Stakeholder rejected `!important` (2026-12-03). `body .no-print` beats a later single-class layout `display` rule on specificity, which is enough for the shared convention.
+
+## decision — Do not use `!important` for print hiding
+
+- **Choice:** No `!important` in the print-hide rules for this change.
+- **Why:** Explicit stakeholder direction after the first implementation.
 
 ## decision — Document identity via `document.title`
 

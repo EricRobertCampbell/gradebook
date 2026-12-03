@@ -2,7 +2,7 @@
 
 Status: Done
 
-Reviewed on 2026-12-03. Approved on 2026-12-03 by `/runthrough-feature` (non-blocking plan review). Implemented on 2026-12-03.
+Reviewed on 2026-12-03. Approved on 2026-12-03 by `/runthrough-feature` (non-blocking plan review). Implemented on 2026-12-03. Revised 2026-12-03: print-hide uses `body .no-print` instead of `!important`.
 
 Requirements: [individual-report-print-ui](../../requirements/individual-report-print-ui.md).
 
@@ -63,7 +63,7 @@ None.
 
 1. Mark non-print content on the report page: eyebrow, loading paragraph, and a `no-print` wrapper around `ErrorDisplay` (actions and back links already marked).
 2. In `StudentClassReportPage.css` `@media print`, set `.individual-report-actions { display: none; }` so the page’s own flex rule cannot win even before shared hardening.
-3. In `App.css` `@media print`, set `.no-print { display: none !important; }` so shared print-hide beats later equal-specificity layout `display` rules.
+3. In `App.css` `@media print`, use `body .no-print { display: none; }` so shared print-hide beats later single-class layout `display` rules without `!important`.
 4. Build document title via pure helper from whichever of student display name, class display name, and school year name are available (omit missing segments; never emit the word “undefined”). Wrap only this page’s `ErrorDisplay` in a `no-print` element — do not change `ErrorDisplay.tsx` globally. `useEffect` assigns `document.title` and restores the previous title on cleanup / dependency change.
 
 ## Main-process and database changes
@@ -100,6 +100,6 @@ None for implementation. Requirements open questions were resolved (hide eyebrow
 
 ## Assumptions
 
-- Hardening `.no-print` with `!important` in the shared print block is an acceptable shared convention for this desktop app.
+- Hardening `.no-print` with `body .no-print` (higher specificity, no `!important`) in the shared print block is the accepted convention for this desktop app.
 - Document title is a sufficient “identifiable copy” mechanism for the print / Save-as-PDF dialog.
 - Continuing on branch `cursor/individual-report-print-ui-a7e7` / PR #78 is preferable to opening a second implementation branch for the same issue.

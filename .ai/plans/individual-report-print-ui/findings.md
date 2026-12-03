@@ -49,8 +49,8 @@ Nothing in the renderer sets `document.title` today. The shell title stays the p
 ## Constraints and risks
 
 - Do not hide every `.eyebrow` site-wide; only the report page’s eyebrow is in scope.
-- Strengthening `.no-print` (for example `!important` in the shared print block) is the shared convention the requirements ask for; keep it in `App.css` so future print UIs inherit it.
-- Avoid `!important` sprawl elsewhere; page-level print overrides for `.individual-report-actions` in the same file as `display: flex` are a belt-and-braces fix for this bug even if shared `.no-print` is hardened.
+- Strengthening `.no-print` with higher specificity (`body .no-print`) in the shared print block is the convention used; keep it in `App.css` so future print UIs inherit it. Do not use `!important`.
+- Page-level print overrides for `.individual-report-actions` in the same file as `display: flex` remain as defence in depth.
 - No IPC, schema, or main-process changes.
 
 ## Potential problems

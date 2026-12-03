@@ -47,8 +47,8 @@
 @media print {
   .dev-banner,
   .app-bar,
-  .no-print {
-    display: none !important;
+  body .no-print {
+    display: none;
   }
 
   .page {
