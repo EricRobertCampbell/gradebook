@@ -38,6 +38,10 @@ import {
 } from "./database/runtime";
 import { getDatabaseStatus } from "./database/status";
 import {
+  applyStudentImport,
+  previewStudentImport,
+} from "./database/student-import";
+import {
   createStudent,
   deleteStudent,
   getStudent,
@@ -182,6 +186,10 @@ export function gradebookDevelopmentApiPlugin(): Plugin {
           updateStudent(getRuntimeDatabase(), input),
         deleteStudent: (input: Parameters<typeof deleteStudent>[1]) =>
           deleteStudent(getRuntimeDatabase(), input),
+        previewStudentImport: (input: Parameters<typeof previewStudentImport>[1]) =>
+          previewStudentImport(getRuntimeDatabase(), input),
+        applyStudentImport: (input: Parameters<typeof applyStudentImport>[1]) =>
+          applyStudentImport(getRuntimeDatabase(), input),
         listClassesForStudent: (input: Parameters<typeof listClassesForStudent>[1]) =>
           listClassesForStudent(getRuntimeDatabase(), input),
         listParentsForStudent: (input: Parameters<typeof listParentsForStudent>[1]) =>

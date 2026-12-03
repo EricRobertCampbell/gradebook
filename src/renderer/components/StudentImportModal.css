@@ -1,0 +1,93 @@
+.modal.student-import-modal {
+  width: min(40rem, 100%);
+}
+
+.student-import-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.student-import-file-label {
+  font-weight: 600;
+}
+
+.student-import-checkbox,
+.student-import-radio {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  line-height: 1.4;
+}
+
+.student-import-fieldset {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--paper-dark);
+  border-radius: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.student-import-fieldset legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+}
+
+.student-import-map-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 9rem) 1fr;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.student-import-map-row select {
+  width: 100%;
+}
+
+.student-import-preview-heading {
+  margin: 0.25rem 0 0;
+  font-size: 1rem;
+}
+
+.student-import-preview-wrap {
+  overflow: auto;
+  border: 1px solid var(--paper-dark);
+  border-radius: 0.5rem;
+}
+
+.student-import-preview {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.student-import-preview th,
+.student-import-preview td {
+  padding: 0.4rem 0.55rem;
+  border-bottom: 1px solid var(--paper-dark);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.student-import-preview th {
+  background: color-mix(in srgb, var(--paper-dark) 35%, var(--paper));
+}
+
+.student-import-summary,
+.student-import-failures {
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.5;
+}
+
+.student-import-failures {
+  color: var(--colour-error);
+}
+
+.student-import-warning {
+  margin: 0;
+  color: var(--colour-error);
+  line-height: 1.4;
+}

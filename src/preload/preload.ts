@@ -82,6 +82,8 @@ const gradebookApi: GradebookApi = {
     update: (input) => invoke(ipcChannels.studentUpdate, input),
     delete: (input) => invoke(ipcChannels.studentDelete, input),
     listClasses: (input) => invoke(ipcChannels.studentClassList, input),
+    importPreview: (input) => invoke(ipcChannels.studentImportPreview, input),
+    importApply: (input) => invoke(ipcChannels.studentImportApply, input),
   },
   parents: {
     listForStudent: (input) => invoke(ipcChannels.parentListForStudent, input),

@@ -14,6 +14,8 @@ export function schoolYearClassPath(schoolYearName: string, internalName: string
 }
 
 export const DEVELOPMENT_API_STUDENTS_PATH = "/api/students";
+export const DEVELOPMENT_API_STUDENT_IMPORT_PREVIEW_PATH = "/api/students/import/preview";
+export const DEVELOPMENT_API_STUDENT_IMPORT_APPLY_PATH = "/api/students/import/apply";
 export const DEVELOPMENT_API_PARENTS_PATH = "/api/parents";
 
 export function studentPath(studentId: number): string {

@@ -50,6 +50,10 @@ import {
 } from "./database/school-years";
 import { getDatabaseStatus } from "./database/status";
 import {
+  applyStudentImport,
+  previewStudentImport,
+} from "./database/student-import";
+import {
   createStudent,
   deleteStudent,
   getStudent,
@@ -160,6 +164,12 @@ function registerDatabaseIpc(): void {
   });
   registerIpcHandler(ipcChannels.studentClassList, async (input) => {
     return listClassesForStudent(getRuntimeDatabase(), input);
+  });
+  registerIpcHandler(ipcChannels.studentImportPreview, async (input) => {
+    return previewStudentImport(getRuntimeDatabase(), input);
+  });
+  registerIpcHandler(ipcChannels.studentImportApply, async (input) => {
+    return applyStudentImport(getRuntimeDatabase(), input);
   });
   registerIpcHandler(ipcChannels.parentListForStudent, async (input) => {
     return listParentsForStudent(getRuntimeDatabase(), input);
@@ -333,6 +343,8 @@ void app.whenReady().then(async () => {
       createStudent: (input) => createStudent(getRuntimeDatabase(), input),
       updateStudent: (input) => updateStudent(getRuntimeDatabase(), input),
       deleteStudent: (input) => deleteStudent(getRuntimeDatabase(), input),
+      previewStudentImport: (input) => previewStudentImport(getRuntimeDatabase(), input),
+      applyStudentImport: (input) => applyStudentImport(getRuntimeDatabase(), input),
       listClassesForStudent: (input) => listClassesForStudent(getRuntimeDatabase(), input),
       listParentsForStudent: (input) => listParentsForStudent(getRuntimeDatabase(), input),
       createParentForStudent: (input) => createParentForStudent(getRuntimeDatabase(), input),

@@ -14,6 +14,7 @@ import { TrashIcon } from "./components/common/icons/TrashIcon";
 import "./components/common/icons/icon-button.css";
 import { Modal } from "./components/common/Modal";
 import "./components/common/RecordList.css";
+import { StudentImportModal } from "./components/StudentImportModal";
 import { addStudentToClass, listStudentsForClass, removeStudentFromClass } from "./enrolments";
 import { describeError, type DisplayError } from "./errors";
 import { classPath, parseRouteId, schoolYearPath, studentPath } from "./paths";
@@ -35,6 +36,8 @@ export function ClassSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<DisplayError | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importedEnrolmentIds, setImportedEnrolmentIds] = useState<Array<number>>([]);
   const [addError, setAddError] = useState<DisplayError | null>(null);
   const [adding, setAdding] = useState(false);
   const [pendingRemove, setPendingRemove] = useState<Student | null>(null);
@@ -267,7 +270,14 @@ export function ClassSettingsPage() {
       {enrolled.length > 0 ? (
         <ul className="record-list">
           {enrolled.map((student) => (
-            <li key={student.id} className="record-item">
+            <li
+              key={student.id}
+              className={
+                importedEnrolmentIds.includes(student.id)
+                  ? "record-item record-item--imported"
+                  : "record-item"
+              }
+            >
               <button
                 type="button"
                 className="record-button"
@@ -292,16 +302,26 @@ export function ClassSettingsPage() {
         </ul>
       ) : null}
 
-      <button
-        type="button"
-        className="action-button record-add-button"
-        onClick={() => {
-          setAddOpen(true);
-          setAddError(null);
-        }}
-      >
-        Add student
-      </button>
+      <div className="class-settings-student-actions">
+        <button
+          type="button"
+          className="action-button record-add-button"
+          onClick={() => {
+            setAddOpen(true);
+            setAddError(null);
+          }}
+        >
+          Add student
+        </button>
+        <button
+          type="button"
+          className="action-button action-button--secondary record-add-button"
+          disabled={!schoolYear || !schoolClass}
+          onClick={() => setImportOpen(true)}
+        >
+          Import students
+        </button>
+      </div>
 
       <Modal title="Add student to class" open={addOpen} onClose={closeAddModal}>
         <ErrorDisplay error={addError} />
@@ -383,6 +403,21 @@ export function ClassSettingsPage() {
         }}
         onConfirm={() => void onConfirmDelete()}
       />
+
+      {schoolYear && schoolClass ? (
+        <StudentImportModal
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          classEnrolment={{
+            schoolYearName: schoolYear.name,
+            internalName: schoolClass.internalName,
+          }}
+          onImported={(result) => {
+            setImportedEnrolmentIds(result.studentIds);
+            void loadClass();
+          }}
+        />
+      ) : null}
 
       <p className="back-link">
         <Link to={classHref || "/"}>Back to class</Link>
