@@ -1,8 +1,8 @@
 # Plan — student spreadsheet import
 
-Status: Approved
+Status: Done
 
-Approved on 2026-12-03 by `/runthrough-feature` after plan review revisions.
+Approved on 2026-12-03 by `/runthrough-feature` after plan review revisions. Implemented and verified the same day (`npm run check` passed).
 
 Requirements: `.ai/requirements/student-spreadsheet-import.md`  
 Decisions: `decisions.md`  

@@ -15,6 +15,18 @@
   overflow: auto;
 }
 
+.class-settings-student-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.record-item--imported {
+  outline: 2px solid color-mix(in srgb, var(--success) 55%, transparent);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
 .settings-danger {
   margin-top: 1.8rem;
 }

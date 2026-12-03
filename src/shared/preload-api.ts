@@ -44,6 +44,10 @@ import type {
   Student,
   StudentCreateInput,
   StudentIdInput,
+  StudentImportApplyInput,
+  StudentImportApplyResult,
+  StudentImportPreviewInput,
+  StudentImportPreviewResult,
   StudentUpdateInput,
   Subcategory,
   SubcategoryCreateInput,
@@ -127,6 +131,8 @@ export type GradebookApi = {
     update: (input: StudentUpdateInput) => Promise<Student>;
     delete: (input: StudentIdInput) => Promise<DeleteResult>;
     listClasses: (input: StudentIdInput) => Promise<Array<EnrolledClass>>;
+    importPreview: (input: StudentImportPreviewInput) => Promise<StudentImportPreviewResult>;
+    importApply: (input: StudentImportApplyInput) => Promise<StudentImportApplyResult>;
   };
   parents: {
     listForStudent: (input: StudentIdInput) => Promise<Array<Parent>>;

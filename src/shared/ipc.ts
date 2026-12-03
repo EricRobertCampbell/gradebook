@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STUDENT_IMPORT_MAX_BYTES } from "./constants";
 
 export const RESERVED_SCHOOL_YEAR_NAMES = ["settings", "students", "database"] as const;
 
@@ -23,6 +24,8 @@ export const ipcChannels = {
   studentUpdate: "student:update",
   studentDelete: "student:delete",
   studentClassList: "student:listClasses",
+  studentImportPreview: "studentImport:preview",
+  studentImportApply: "studentImport:apply",
   parentListForStudent: "parent:listForStudent",
   parentCreateForStudent: "parent:createForStudent",
   parentUpdate: "parent:update",
@@ -212,6 +215,82 @@ export const studentCreateInputSchema = studentFieldsSchema;
 export const studentUpdateInputSchema = studentFieldsSchema.extend({
   id: z.number().int().positive(),
 });
+
+export const spreadsheetByteContentsSchema = z
+  .array(z.number().int().min(0).max(255))
+  .min(1, "A spreadsheet file is required.")
+  .max(STUDENT_IMPORT_MAX_BYTES, "That spreadsheet is too large to import.");
+
+export const studentImportColumnMappingSchema = z.object({
+  firstName: z.number().int().nonnegative(),
+  lastName: z.number().int().nonnegative(),
+  preferredName: z.number().int().nonnegative().nullable(),
+  email: z.number().int().nonnegative().nullable(),
+  notes: z.number().int().nonnegative().nullable(),
+});
+
+export const studentImportMatchActionSchema = z.enum(["create", "skip", "update"]);
+export const studentImportMatchRuleSchema = z.enum(["email", "name"]);
+
+export const studentImportPreviewInputSchema = z.object({
+  contents: spreadsheetByteContentsSchema,
+  fileName: z.string().trim().min(1, "A file name is required."),
+});
+
+export const studentImportColumnSchema = z.object({
+  index: z.number().int().nonnegative(),
+  label: z.string(),
+});
+
+export const studentImportPreviewResultSchema = z.object({
+  columns: z.array(studentImportColumnSchema),
+  headerDetected: z.boolean(),
+  /** First rows of the sheet, including a header row when one was detected. */
+  previewRows: z.array(z.array(z.string())),
+  rememberedMapping: studentImportColumnMappingSchema.nullable(),
+});
+
+export const studentImportApplyInputSchema = z
+  .object({
+    contents: spreadsheetByteContentsSchema,
+    fileName: z.string().trim().min(1, "A file name is required."),
+    columnMapping: studentImportColumnMappingSchema,
+    firstRowIsHeader: z.boolean(),
+    matchAction: studentImportMatchActionSchema,
+    matchRule: studentImportMatchRuleSchema.optional(),
+    classEnrolment: classLookupInputSchema.optional(),
+  })
+  .superRefine((value, context) => {
+    if (value.matchAction !== "create" && value.matchRule === undefined) {
+      context.addIssue({
+        code: "custom",
+        message:
+          "A match rule is required when skipping or updating matched students. Choose to match by name or by email.",
+        path: ["matchRule"],
+      });
+    }
+  });
+
+export const studentImportRowFailureSchema = z.object({
+  rowNumber: z.number().int().positive(),
+  message: z.string(),
+});
+
+export const studentImportApplyResultSchema = z.object({
+  created: z.number().int().nonnegative(),
+  updated: z.number().int().nonnegative(),
+  skipped: z.number().int().nonnegative(),
+  failed: z.array(studentImportRowFailureSchema),
+  studentIds: z.array(z.number().int().positive()),
+});
+
+export type StudentImportColumnMapping = z.infer<typeof studentImportColumnMappingSchema>;
+export type StudentImportMatchAction = z.infer<typeof studentImportMatchActionSchema>;
+export type StudentImportMatchRule = z.infer<typeof studentImportMatchRuleSchema>;
+export type StudentImportPreviewInput = z.infer<typeof studentImportPreviewInputSchema>;
+export type StudentImportPreviewResult = z.infer<typeof studentImportPreviewResultSchema>;
+export type StudentImportApplyInput = z.infer<typeof studentImportApplyInputSchema>;
+export type StudentImportApplyResult = z.infer<typeof studentImportApplyResultSchema>;
 
 export const parentFieldsSchema = z.object({
   firstName: z.string().trim().min(1, "A first name is required."),
@@ -693,6 +772,14 @@ export const ipcContracts = {
   [ipcChannels.studentClassList]: {
     input: studentIdInputSchema,
     output: enrolledClassListSchema,
+  },
+  [ipcChannels.studentImportPreview]: {
+    input: studentImportPreviewInputSchema,
+    output: studentImportPreviewResultSchema,
+  },
+  [ipcChannels.studentImportApply]: {
+    input: studentImportApplyInputSchema,
+    output: studentImportApplyResultSchema,
   },
   [ipcChannels.parentListForStudent]: {
     input: studentIdInputSchema,

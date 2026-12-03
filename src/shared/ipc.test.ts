@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { DATABASE_STATUS_SUCCESS_MESSAGE } from "./constants";
+import { DATABASE_STATUS_SUCCESS_MESSAGE, STUDENT_IMPORT_MAX_BYTES } from "./constants";
 import {
   databaseStatusSchema,
   ipcChannels,
   ipcContracts,
   schoolYearNameInputSchema,
   schoolYearNameSchema,
+  studentImportApplyInputSchema,
+  studentImportPreviewInputSchema,
 } from "./ipc";
 
 describe("database status contract", () => {
@@ -411,5 +413,56 @@ describe("assessment note contract", () => {
     expect(ipcContracts[ipcChannels.assessmentClearMark].output.parse({ kept: false })).toEqual({
       kept: false,
     });
+  });
+});
+
+describe("student import contract", () => {
+  it("accepts preview contents and rejects empty or out-of-range bytes", () => {
+    const contents = [1, 2, 3];
+    expect(studentImportPreviewInputSchema.parse({ contents, fileName: "a.csv" })).toEqual({
+      contents,
+      fileName: "a.csv",
+    });
+    expect(() =>
+      studentImportPreviewInputSchema.parse({ contents: [], fileName: "a.csv" }),
+    ).toThrow();
+    expect(() =>
+      studentImportPreviewInputSchema.parse({ contents: [256], fileName: "a.csv" }),
+    ).toThrow();
+    expect(STUDENT_IMPORT_MAX_BYTES).toBeGreaterThan(0);
+  });
+
+  it("requires a match rule when skipping or updating", () => {
+    const base = {
+      contents: [1],
+      fileName: "a.csv",
+      columnMapping: {
+        firstName: 0,
+        lastName: 1,
+        preferredName: null,
+        email: null,
+        notes: null,
+      },
+      firstRowIsHeader: true,
+    };
+
+    expect(studentImportApplyInputSchema.parse({ ...base, matchAction: "create" })).toMatchObject({
+      matchAction: "create",
+    });
+    expect(() => studentImportApplyInputSchema.parse({ ...base, matchAction: "skip" })).toThrow();
+    expect(
+      studentImportApplyInputSchema.parse({
+        ...base,
+        matchAction: "update",
+        matchRule: "email",
+      }),
+    ).toMatchObject({ matchAction: "update", matchRule: "email" });
+  });
+
+  it("binds the import channels to the shared contracts", () => {
+    expect(ipcContracts[ipcChannels.studentImportPreview].input).toBe(
+      studentImportPreviewInputSchema,
+    );
+    expect(ipcContracts[ipcChannels.studentImportApply].input).toBe(studentImportApplyInputSchema);
   });
 });

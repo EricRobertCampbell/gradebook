@@ -13,6 +13,10 @@ import {
   schoolYearDeleteResultSchema,
   schoolYearListSchema,
   schoolYearSchema,
+  studentImportApplyInputSchema,
+  studentImportApplyResultSchema,
+  studentImportPreviewInputSchema,
+  studentImportPreviewResultSchema,
   studentListSchema,
   studentSchema,
   type Class,
@@ -37,6 +41,10 @@ import {
   type StudentCreateInput,
   type StudentFields,
   type StudentIdInput,
+  type StudentImportApplyInput,
+  type StudentImportApplyResult,
+  type StudentImportPreviewInput,
+  type StudentImportPreviewResult,
   type StudentUpdateInput,
 } from "../shared/ipc";
 import { unknownRecord } from "../shared/unknown-record";
@@ -48,6 +56,8 @@ import {
   DEVELOPMENT_API_CLASSES_PATH,
   DEVELOPMENT_API_SCHOOL_YEARS_PATH,
   DEVELOPMENT_API_STATUS_PATH,
+  DEVELOPMENT_API_STUDENT_IMPORT_APPLY_PATH,
+  DEVELOPMENT_API_STUDENT_IMPORT_PREVIEW_PATH,
   DEVELOPMENT_API_STUDENTS_PATH,
   DEVELOPMENT_API_SUBJECTS_PATH,
   DEVELOPMENT_API_YEARS_PATH,
@@ -84,6 +94,8 @@ export type DevelopmentApiHandlers = {
   createStudent: (input: StudentCreateInput) => Promise<Student>;
   updateStudent: (input: StudentUpdateInput) => Promise<Student>;
   deleteStudent: (input: StudentIdInput) => Promise<DeleteResult>;
+  previewStudentImport: (input: StudentImportPreviewInput) => Promise<StudentImportPreviewResult>;
+  applyStudentImport: (input: StudentImportApplyInput) => Promise<StudentImportApplyResult>;
   listClassesForStudent: (input: StudentIdInput) => Promise<Array<EnrolledClass>>;
   listParentsForStudent: (input: StudentIdInput) => Promise<Array<Parent>>;
   createParentForStudent: (input: ParentCreateInput) => Promise<Parent>;
@@ -497,6 +509,24 @@ export async function handleDevelopmentApiRequest(
         body: studentSchema.parse(await options.createStudent(readStudentFields(options.body))),
       };
     }
+  }
+
+  if (options.pathname === DEVELOPMENT_API_STUDENT_IMPORT_PREVIEW_PATH && options.method === "POST") {
+    return {
+      statusCode: 200,
+      body: studentImportPreviewResultSchema.parse(
+        await options.previewStudentImport(studentImportPreviewInputSchema.parse(options.body)),
+      ),
+    };
+  }
+
+  if (options.pathname === DEVELOPMENT_API_STUDENT_IMPORT_APPLY_PATH && options.method === "POST") {
+    return {
+      statusCode: 200,
+      body: studentImportApplyResultSchema.parse(
+        await options.applyStudentImport(studentImportApplyInputSchema.parse(options.body)),
+      ),
+    };
   }
 
   const studentApi = studentApiPath(options.pathname);
