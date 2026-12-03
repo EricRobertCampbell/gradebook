@@ -31,6 +31,7 @@ Reuse the same slug for the requirements file and the plan directory when both e
 | `decisions.md` | Choices a later reader would otherwise reverse-engineer (only when needed) |
 | `plan-review.md` | Written by `/review-plan` |
 | `verification.md` | Commands and results during implementation (only when needed) |
+| `comment-triage.md` | Dispositions from `/categorize-comments` (only when triage runs against a plan) |
 
 Do not create empty placeholder files.
 
