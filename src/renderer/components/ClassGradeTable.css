@@ -42,15 +42,22 @@
 
 .grade-table-scroll {
   overflow: auto;
+  max-height: min(70vh, calc(100vh - 12rem));
   border: 1px solid var(--paper-dark);
   border-radius: 0.9rem;
   background: var(--paper-light);
 }
 
 .grade-table {
+  /* Student column width used to inset sticky group/work chips. */
+  --grade-table-student-width: 8.5rem;
+  --grade-header-row-1-top: 0px;
+  --grade-header-row-2-top: 0px;
+  --grade-header-row-3-top: 0px;
   width: max-content;
   min-width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-family: "Segoe UI", "Helvetica Neue", sans-serif;
   font-size: 0.78rem;
 }
@@ -63,12 +70,32 @@
   vertical-align: middle;
 }
 
+/*
+  Z-index ladder (inside .grade-table-scroll):
+  1 sticky group/work chips
+  3 ordinary sticky thead cells
+  4 sticky Student / Course / goal corners (horizontal + vertical)
+*/
 .grade-table thead th {
+  position: sticky;
   background: var(--colour-secondary);
   color: var(--paper-light);
   font-weight: 700;
   letter-spacing: 0.02em;
   border-color: color-mix(in srgb, var(--ink-light) 42%, transparent);
+  z-index: 3;
+}
+
+.grade-table thead tr:nth-child(1) > th {
+  top: var(--grade-header-row-1-top);
+}
+
+.grade-table thead tr:nth-child(2) > th {
+  top: var(--grade-header-row-2-top);
+}
+
+.grade-table thead tr:nth-child(3) > th {
+  top: var(--grade-header-row-3-top);
 }
 
 .grade-table thead th[draggable="true"] {
@@ -91,7 +118,7 @@
   position: sticky;
   left: 0;
   z-index: 2;
-  min-width: 8.5rem;
+  min-width: var(--grade-table-student-width);
   text-align: left;
 }
 
@@ -147,6 +174,52 @@
   align-items: center;
   justify-content: center;
   gap: 0.28rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.grade-header-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grade-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex: 0 0 auto;
+}
+
+.grade-header[data-actions-crowded] .grade-header-name {
+  flex: 1 1 auto;
+}
+
+.grade-table-group-header > .grade-header,
+.grade-table-work--active > .grade-header {
+  position: sticky;
+  left: var(--grade-table-student-width);
+  z-index: 1;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(100%, var(--grade-table-chip-max-width, 100%));
+  padding: 0.05rem 0.2rem;
+  background: var(--colour-secondary);
+  align-items: flex-start;
+  text-align: left;
+  overflow: hidden;
+}
+
+.grade-table-group-header > .grade-header .grade-header-title,
+.grade-table-work--active > .grade-header .grade-header-title {
+  justify-content: flex-start;
+}
+
+.grade-table-work--active > .grade-header {
+  outline: 1px solid color-mix(in srgb, var(--colour-primary) 70%, var(--paper-light));
+  outline-offset: 1px;
 }
 
 .grade-header-detail,
@@ -228,6 +301,12 @@
   z-index: 2;
 }
 
+.grade-table thead .grade-table-student,
+.grade-table thead .grade-table-total,
+.grade-table thead .grade-table-goal {
+  z-index: 4;
+}
+
 .grade-table-total {
   box-shadow: -0.45rem 0 0.55rem -0.35rem color-mix(in srgb, var(--ink) 32%, transparent);
 }
@@ -235,12 +314,6 @@
 .grade-table-total:has(+ .grade-table-goal) {
   right: 4.6rem;
   box-shadow: none;
-}
-
-.grade-table thead .grade-table-student,
-.grade-table thead .grade-table-total,
-.grade-table thead .grade-table-goal {
-  z-index: 3;
 }
 
 .grade-goal-suffix {
