@@ -1,20 +1,25 @@
 import type { GradeCategory, StudentGradeRow } from "../../shared/ipc";
-import { markContributionPoints } from "../../shared/mark-contributions";
+import {
+  markContributionPoints,
+  type MarkContributionPoint,
+} from "../../shared/mark-contributions";
 import { MarkPointCloudChart } from "./MarkPointCloudChart";
 import "./MarkPointCloudPanel.css";
 
 export function MarkPointCloudPanel({
   categories,
   studentRow,
+  points: pointsProp,
   emptyMessage = "No countable marks yet for this course average.",
   omitFromPrint = false,
 }: {
   categories: Array<GradeCategory>;
   studentRow: StudentGradeRow;
+  points?: Array<MarkContributionPoint>;
   emptyMessage?: string;
   omitFromPrint?: boolean;
 }) {
-  const points = markContributionPoints(categories, studentRow);
+  const points = pointsProp ?? markContributionPoints(categories, studentRow);
   const categoryOrder = categories.map((category) => category.id);
   const className = omitFromPrint
     ? "mark-point-cloud mark-point-cloud--omit-print"

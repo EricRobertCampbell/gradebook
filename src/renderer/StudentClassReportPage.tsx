@@ -100,7 +100,8 @@ export function StudentClassReportPage() {
   const classHref = schoolClass && schoolYear ? classPath(schoolYear.id, schoolClass.id) : "/";
   const studentHref = studentId ? studentPath(studentId) : "/";
   const dataHref = studentId && classId ? studentClassDataPath(studentId, classId) : studentHref;
-  const hasPointCloudPoints = row ? markContributionPoints(categories, row).length > 0 : false;
+  const pointCloudPoints = row ? markContributionPoints(categories, row) : [];
+  const hasPointCloudPoints = pointCloudPoints.length > 0;
 
   return (
     <>
@@ -155,6 +156,7 @@ export function StudentClassReportPage() {
         <MarkPointCloudPanel
           categories={categories}
           studentRow={row}
+          points={pointCloudPoints}
           omitFromPrint={!includePointCloudInPrint}
         />
       ) : null}

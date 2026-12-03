@@ -1,12 +1,12 @@
 const CATEGORY_COLOUR_TOKENS = [
   "--accent",
-  "--success",
   "--ink",
   "--accent-dark",
-  "--success-dark",
   "--ink-light",
-  "--colour-info-darker",
   "--colour-primary-darker",
+  "--colour-secondary-darker",
+  "--accent-light",
+  "--colour-secondary-lighter",
 ] as const;
 
 export function categoryPointColour(

@@ -186,6 +186,58 @@ describe("markContributionPoints", () => {
     expect(sum(points.map((point) => point.contribution))).toBeCloseTo(1);
   });
 
+  it("splits unequal assessment weights inside a subcategory", () => {
+    const categories: Array<GradeCategory> = [
+      {
+        id: 10,
+        classId: 1,
+        name: "Unit",
+        notes: "",
+        weight: 1,
+        sortOrder: 0,
+        works: [],
+        subcategories: [
+          {
+            id: 20,
+            categoryId: 10,
+            name: "Essays",
+            weight: 1,
+            sortOrder: 0,
+            works: [work(1, null, 20), work(2, null, 20)],
+          },
+        ],
+      },
+    ];
+    const row: StudentGradeRow = {
+      student: student(1, "Alex"),
+      coursePercent: 0.7,
+      courseGoalMark: null,
+      categories: [
+        {
+          categoryId: 10,
+          percent: 0.7,
+          goalMark: null,
+          excused: false,
+          works: [],
+          subcategories: [
+            {
+              subcategoryId: 20,
+              percent: 0.7,
+              goalMark: null,
+              excused: false,
+              works: [counted(1, 0.5, 1), counted(2, 1, 3)],
+            },
+          ],
+        },
+      ],
+    };
+    const points = markContributionPoints(categories, row);
+
+    expect(points.find((point) => point.workId === 1)?.contribution).toBeCloseTo(0.25);
+    expect(points.find((point) => point.workId === 2)?.contribution).toBeCloseTo(0.75);
+    expect(sum(points.map((point) => point.contribution))).toBeCloseTo(1);
+  });
+
   it("skips exempt and unmarked assessments", () => {
     const categories = [flatCategory(10, "Unit", 1, [work(1, 10), work(2, 10), work(3, 10)])];
     const row = flatRow(10, 0.8, [counted(1, 0.8, 1), exempt(2, 0.9, 1), unmarked(3)]);
