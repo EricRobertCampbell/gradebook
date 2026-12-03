@@ -120,3 +120,4 @@ None blocking. Requirements Low items resolved as plan assumptions (see `decisio
 - Switched `border-collapse` to `separate` with `border-spacing: 0` so sticky thead cells behave reliably.
 - Do not set `overflow: hidden` on group header `th`; clip on the sticky chip instead (hidden on the `th` prevented horizontal sticky).
 - Give `.grade-table-scroll` a `max-height` so vertical sticky tops engage inside the table scroller rather than only on page scroll.
+- Measure the live Student column width into `--grade-table-student-width` so sticky chips stay clear when names widen past the CSS min-width (follow-up from research findings).

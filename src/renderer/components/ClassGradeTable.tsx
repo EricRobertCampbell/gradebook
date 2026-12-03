@@ -107,9 +107,17 @@ export function ClassGradeTable({
       return;
     }
 
-    function measureHeaderOffsets(): void {
+    function measureHeaderLayout(): void {
       if (!table || !thead) {
         return;
+      }
+
+      const studentHeader = thead.querySelector(".grade-table-student");
+      if (studentHeader instanceof HTMLElement) {
+        table.style.setProperty(
+          "--grade-table-student-width",
+          `${studentHeader.getBoundingClientRect().width}px`,
+        );
       }
 
       let offset = 0;
@@ -122,12 +130,16 @@ export function ClassGradeTable({
       });
     }
 
-    measureHeaderOffsets();
+    measureHeaderLayout();
     const observer = new ResizeObserver(() => {
-      measureHeaderOffsets();
+      measureHeaderLayout();
     });
     observer.observe(thead);
     thead.querySelectorAll("tr").forEach((row) => observer.observe(row));
+    const studentHeader = thead.querySelector(".grade-table-student");
+    if (studentHeader instanceof HTMLElement) {
+      observer.observe(studentHeader);
+    }
 
     return () => observer.disconnect();
   }, [headerRows, gradebook, collapsedCategories, collapsedSubcategories, addedGoals]);
