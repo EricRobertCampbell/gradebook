@@ -2,14 +2,18 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import {
+  buildClassZScoreModel,
+  formatZScore,
+  type ClassZScoreModel,
+  type ScopeToggleAvailability,
+} from "../../shared/class-z-scores";
+import {
   formatGradePercent,
   formatWeightPercent,
   gradeCellCommit,
   markEntryValue,
   markInputErrorMessage,
   markPresentation,
-  mean,
-  workCountsTowardAverage,
 } from "../../shared/grades";
 import {
   categoryChildToken,
@@ -45,6 +49,12 @@ import {
   studentPath,
 } from "../paths";
 import { sortableListProps } from "../sortable";
+import {
+  readZScoreToggles,
+  writeZScoreToggles,
+  type ZScoreScope,
+  type ZScoreToggleState,
+} from "../z-score-toggles";
 import "./ClassGradeTable.css";
 import { ErrorDisplay } from "./common/ErrorDisplay";
 import { ChevronIcon } from "./common/icons/ChevronIcon";
@@ -83,6 +93,14 @@ export function ClassGradeTable({
     () => new Set(),
   );
   const [addedGoals, setAddedGoals] = useState<ReadonlySet<string>>(() => new Set());
+  const [zScoreToggles, setZScoreToggles] = useState<ZScoreToggleState>(() =>
+    readZScoreToggles(classId, localStorage),
+  );
+  const zScoreModel = buildClassZScoreModel(gradebook);
+
+  useEffect(() => {
+    setZScoreToggles(readZScoreToggles(classId, localStorage));
+  }, [classId]);
   const visibleGoals = visibleGoalColumns(gradebook, addedGoals);
   const showSubcategoryRow = gradebook.categories.some(
     (category) => !categoryIsCollapsed(category, collapsedCategories),
@@ -148,12 +166,26 @@ export function ClassGradeTable({
     });
   }
 
+  function setZScoreToggle(scope: ZScoreScope, enabled: boolean): void {
+    setZScoreToggles((current) => {
+      const next = { ...current, [scope]: enabled };
+      writeZScoreToggles(classId, next, localStorage);
+      return next;
+    });
+  }
+
   const excuseTarget = excuseEditor ? findExcuseTarget(gradebook, excuseEditor) : null;
+  const activeZScoreScopes = activeZScoreLegendScopes(zScoreToggles, zScoreModel.availability);
 
   return (
     <div className="grade-table-wrap">
       <ErrorDisplay error={tableError} />
       <div className="grade-table-toolbar">
+        <ZScoreToggleControls
+          availability={zScoreModel.availability}
+          toggles={zScoreToggles}
+          onToggle={setZScoreToggle}
+        />
         <button
           type="button"
           className="grade-table-add-button"
@@ -169,6 +201,12 @@ export function ClassGradeTable({
           Add category
         </button>
       </div>
+      {activeZScoreScopes.length > 0 ? (
+        <p className="grade-table-z-legend" id="grade-table-z-legend">
+          Z-scores are standard deviations from the class mean for that scope (
+          {activeZScoreScopes.join(", ")}).
+        </p>
+      ) : null}
       {gradebook.categories.length === 0 ? (
         <p className="muted">No categories yet. Add a category to start recording marks.</p>
       ) : null}
@@ -378,16 +416,20 @@ export function ClassGradeTable({
           <tbody>
             <AverageRow
               gradebook={gradebook}
+              zScoreModel={zScoreModel}
               collapsedCategories={collapsedCategories}
               collapsedSubcategories={collapsedSubcategories}
               visibleGoals={visibleGoals}
             />
-            {gradebook.students.map((row) => (
+            {gradebook.students.map((row, studentIndex) => (
               <GradeRow
                 key={row.student.id}
                 gradebook={gradebook}
                 classId={classId}
                 row={row}
+                studentIndex={studentIndex}
+                zScoreModel={zScoreModel}
+                zScoreToggles={zScoreToggles}
                 collapsedCategories={collapsedCategories}
                 collapsedSubcategories={collapsedSubcategories}
                 visibleGoals={visibleGoals}
@@ -672,30 +714,30 @@ function HeaderLabel({
 
 function AverageRow({
   gradebook,
+  zScoreModel,
   collapsedCategories,
   collapsedSubcategories,
   visibleGoals,
 }: {
   gradebook: ClassGradebook;
+  zScoreModel: ClassZScoreModel;
   collapsedCategories: ReadonlySet<number>;
   collapsedSubcategories: ReadonlySet<number>;
   visibleGoals: VisibleGoals;
 }) {
-  const averages = classAverages(gradebook);
-
   return (
     <tr className="grade-table-average">
       <th className="grade-table-student" scope="row">
         Class average
       </th>
       {gradebook.categories.map((category, categoryIndex) => {
-        const categoryAverage = averages.categories[categoryIndex];
+        const categoryAverage = zScoreModel.categories[categoryIndex];
 
         if (categoryIsCollapsed(category, collapsedCategories)) {
           return (
             <Fragment key={category.id}>
               <td className="grade-table-summary">
-                {formatGradePercent(categoryAverage?.percent ?? null)}
+                {formatGradePercent(categoryAverage?.mean ?? null)}
               </td>
               {visibleGoals.categories.has(category.id) ? (
                 <td className="grade-table-goal" />
@@ -714,7 +756,7 @@ function AverageRow({
           />
         );
       })}
-      <td className="grade-table-total">{formatGradePercent(averages.course)}</td>
+      <td className="grade-table-total">{formatGradePercent(zScoreModel.course.mean)}</td>
       {visibleGoals.course ? <td className="grade-table-goal" /> : null}
     </tr>
   );
@@ -727,7 +769,7 @@ function AverageCategoryCells({
   visibleGoals,
 }: {
   category: GradeCategory;
-  categoryAverage: ClassAverages["categories"][number] | undefined;
+  categoryAverage: ClassZScoreModel["categories"][number] | undefined;
   collapsedSubcategories: ReadonlySet<number>;
   visibleGoals: VisibleGoals;
 }) {
@@ -741,7 +783,7 @@ function AverageCategoryCells({
             <AverageWorkCells
               key={child.item.id}
               workName={child.item.name}
-              percent={workAverage?.percent ?? null}
+              percent={workAverage?.mean ?? null}
               showGoal={visibleGoals.works.has(child.item.id)}
             />
           );
@@ -757,7 +799,7 @@ function AverageCategoryCells({
           return (
             <Fragment key={subcategory.id}>
               <td className="grade-table-summary">
-                {formatGradePercent(subcategoryAverage?.percent ?? null)}
+                {formatGradePercent(subcategoryAverage?.mean ?? null)}
               </td>
               {visibleGoals.subcategories.has(subcategory.id) ? (
                 <td className="grade-table-goal" />
@@ -775,9 +817,7 @@ function AverageCategoryCells({
           />
         );
       })}
-      <td className="grade-table-summary">
-        {formatGradePercent(categoryAverage?.percent ?? null)}
-      </td>
+      <td className="grade-table-summary">{formatGradePercent(categoryAverage?.mean ?? null)}</td>
       {visibleGoals.categories.has(category.id) ? <td className="grade-table-goal" /> : null}
     </>
   );
@@ -789,7 +829,7 @@ function AverageSubcategoryCells({
   visibleGoals,
 }: {
   subcategory: GradeSubcategory;
-  subcategoryAverage: ClassAverages["categories"][number]["subcategories"][number] | undefined;
+  subcategoryAverage: ClassZScoreModel["categories"][number]["subcategories"][number] | undefined;
   visibleGoals: VisibleGoals;
 }) {
   return (
@@ -801,13 +841,13 @@ function AverageSubcategoryCells({
           <AverageWorkCells
             key={work.id}
             workName={work.name}
-            percent={workAverage?.percent ?? null}
+            percent={workAverage?.mean ?? null}
             showGoal={visibleGoals.works.has(work.id)}
           />
         );
       })}
       <td className="grade-table-summary">
-        {formatGradePercent(subcategoryAverage?.percent ?? null)}
+        {formatGradePercent(subcategoryAverage?.mean ?? null)}
       </td>
       {visibleGoals.subcategories.has(subcategory.id) ? <td className="grade-table-goal" /> : null}
     </>
@@ -840,6 +880,9 @@ function GradeRow({
   gradebook,
   classId,
   row,
+  studentIndex,
+  zScoreModel,
+  zScoreToggles,
   collapsedCategories,
   collapsedSubcategories,
   visibleGoals,
@@ -850,6 +893,9 @@ function GradeRow({
   gradebook: ClassGradebook;
   classId: number;
   row: StudentGradeRow;
+  studentIndex: number;
+  zScoreModel: ClassZScoreModel;
+  zScoreToggles: ZScoreToggleState;
   collapsedCategories: ReadonlySet<number>;
   collapsedSubcategories: ReadonlySet<number>;
   visibleGoals: VisibleGoals;
@@ -857,6 +903,9 @@ function GradeRow({
   onError: (error: DisplayError | null) => void;
   onOpenAssessment: (work: GradeWork, workGrade: StudentWorkGrade) => void;
 }) {
+  const showCourseZ =
+    zScoreToggles.course && zScoreModel.availability.course && zScoreModel.course.hasSampleStats;
+
   return (
     <tr>
       <th className="grade-table-student" scope="row">
@@ -880,6 +929,7 @@ function GradeRow({
       </th>
       {gradebook.categories.map((category, categoryIndex) => {
         const categoryGrade = row.categories[categoryIndex];
+        const categoryZ = zScoreModel.categories[categoryIndex];
 
         return (
           <CategoryCells
@@ -887,8 +937,20 @@ function GradeRow({
             category={category}
             categoryPercent={categoryGrade?.percent ?? null}
             categoryExcused={categoryGrade?.excused ?? false}
+            categoryZScore={categoryZ?.zScores[studentIndex] ?? null}
+            categoryHasSampleStats={categoryZ?.hasSampleStats ?? false}
             subcategoryGrades={categoryGrade?.subcategories ?? []}
+            subcategoryZScores={categoryZ?.subcategories ?? []}
             workGrades={categoryGrade?.works ?? []}
+            workZScores={categoryZ?.works ?? []}
+            studentIndex={studentIndex}
+            showAssessmentZScores={
+              zScoreToggles.assessments && zScoreModel.availability.assessments
+            }
+            showCategoryZScores={zScoreToggles.categories && zScoreModel.availability.categories}
+            showSubcategoryZScores={
+              zScoreToggles.subcategories && zScoreModel.availability.subcategories
+            }
             collapsed={categoryIsCollapsed(category, collapsedCategories)}
             collapsedSubcategories={collapsedSubcategories}
             visibleGoals={visibleGoals}
@@ -900,7 +962,14 @@ function GradeRow({
           />
         );
       })}
-      <td className="grade-table-total">{formatGradePercent(row.coursePercent)}</td>
+      <td className="grade-table-total">
+        <PercentWithZScore
+          percent={row.coursePercent}
+          zScore={zScoreModel.course.zScores[studentIndex] ?? null}
+          showZScore={showCourseZ}
+          zScoreLabel="Course z-score"
+        />
+      </td>
       {visibleGoals.course ? (
         <GoalCell
           label="Course goal mark"
@@ -918,8 +987,16 @@ function CategoryCells({
   category,
   categoryPercent,
   categoryExcused,
+  categoryZScore,
+  categoryHasSampleStats,
   subcategoryGrades,
+  subcategoryZScores,
   workGrades,
+  workZScores,
+  studentIndex,
+  showAssessmentZScores,
+  showCategoryZScores,
+  showSubcategoryZScores,
   collapsed,
   collapsedSubcategories,
   visibleGoals,
@@ -932,8 +1009,16 @@ function CategoryCells({
   category: GradeCategory;
   categoryPercent: number | null;
   categoryExcused: boolean;
+  categoryZScore: number | null;
+  categoryHasSampleStats: boolean;
   subcategoryGrades: StudentGradeRow["categories"][number]["subcategories"];
+  subcategoryZScores: ClassZScoreModel["categories"][number]["subcategories"];
   workGrades: Array<StudentWorkGrade>;
+  workZScores: ClassZScoreModel["categories"][number]["works"];
+  studentIndex: number;
+  showAssessmentZScores: boolean;
+  showCategoryZScores: boolean;
+  showSubcategoryZScores: boolean;
   collapsed: boolean;
   collapsedSubcategories: ReadonlySet<number>;
   visibleGoals: VisibleGoals;
@@ -943,10 +1028,18 @@ function CategoryCells({
   onError: (error: DisplayError | null) => void;
   onOpenAssessment: (work: GradeWork, workGrade: StudentWorkGrade) => void;
 }) {
+  const showCategoryZ = showCategoryZScores && categoryHasSampleStats;
+
   if (collapsed) {
     return (
       <>
-        <SummaryCell excused={categoryExcused} percent={categoryPercent} />
+        <SummaryCell
+          excused={categoryExcused}
+          percent={categoryPercent}
+          zScore={categoryZScore}
+          showZScore={showCategoryZ}
+          zScoreLabel={`Z-score for ${category.name}`}
+        />
         {visibleGoals.categories.has(category.id) ? (
           <GoalCell
             label={`Goal mark for ${category.name}`}
@@ -974,6 +1067,7 @@ function CategoryCells({
             goalMark: null,
             excused: false,
           };
+          const workZ = workZScores[workIndex];
 
           return (
             <MarkCells
@@ -982,6 +1076,8 @@ function CategoryCells({
               workGrade={workGrade}
               studentId={studentId}
               showGoal={visibleGoals.works.has(work.id)}
+              zScore={workZ?.zScores[studentIndex] ?? null}
+              showZScore={showAssessmentZScores && (workZ?.hasSampleStats ?? false)}
               onChanged={onChanged}
               onError={onError}
               onOpenAssessment={() => onOpenAssessment(work, workGrade)}
@@ -994,6 +1090,7 @@ function CategoryCells({
           (item) => item.id === subcategory.id,
         );
         const subcategoryGrade = subcategoryGrades[subcategoryIndex];
+        const subcategoryZ = subcategoryZScores[subcategoryIndex];
 
         return (
           <SubcategoryCells
@@ -1001,8 +1098,14 @@ function CategoryCells({
             subcategory={subcategory}
             subcategoryPercent={subcategoryGrade?.percent ?? null}
             subcategoryExcused={subcategoryGrade?.excused ?? false}
+            subcategoryZScore={subcategoryZ?.zScores[studentIndex] ?? null}
+            subcategoryHasSampleStats={subcategoryZ?.hasSampleStats ?? false}
             categoryExcused={categoryExcused}
             workGrades={subcategoryGrade?.works ?? []}
+            workZScores={subcategoryZ?.works ?? []}
+            studentIndex={studentIndex}
+            showAssessmentZScores={showAssessmentZScores}
+            showSubcategoryZScores={showSubcategoryZScores}
             collapsed={subcategoryIsCollapsed(subcategory, collapsedSubcategories)}
             visibleGoals={visibleGoals}
             studentId={studentId}
@@ -1013,7 +1116,13 @@ function CategoryCells({
           />
         );
       })}
-      <SummaryCell excused={categoryExcused} percent={categoryPercent} />
+      <SummaryCell
+        excused={categoryExcused}
+        percent={categoryPercent}
+        zScore={categoryZScore}
+        showZScore={showCategoryZ}
+        zScoreLabel={`Z-score for ${category.name}`}
+      />
       {visibleGoals.categories.has(category.id) ? (
         <GoalCell
           label={`Goal mark for ${category.name}`}
@@ -1031,8 +1140,14 @@ function SubcategoryCells({
   subcategory,
   subcategoryPercent,
   subcategoryExcused,
+  subcategoryZScore,
+  subcategoryHasSampleStats,
   categoryExcused,
   workGrades,
+  workZScores,
+  studentIndex,
+  showAssessmentZScores,
+  showSubcategoryZScores,
   collapsed,
   visibleGoals,
   studentId,
@@ -1044,8 +1159,14 @@ function SubcategoryCells({
   subcategory: GradeSubcategory;
   subcategoryPercent: number | null;
   subcategoryExcused: boolean;
+  subcategoryZScore: number | null;
+  subcategoryHasSampleStats: boolean;
   categoryExcused: boolean;
   workGrades: Array<StudentWorkGrade>;
+  workZScores: ClassZScoreModel["categories"][number]["subcategories"][number]["works"];
+  studentIndex: number;
+  showAssessmentZScores: boolean;
+  showSubcategoryZScores: boolean;
   collapsed: boolean;
   visibleGoals: VisibleGoals;
   studentId: number;
@@ -1055,11 +1176,18 @@ function SubcategoryCells({
   onOpenAssessment: (work: GradeWork, workGrade: StudentWorkGrade) => void;
 }) {
   const excused = subcategoryExcused || categoryExcused;
+  const showSubcategoryZ = showSubcategoryZScores && subcategoryHasSampleStats;
 
   if (collapsed) {
     return (
       <>
-        <SummaryCell excused={excused} percent={subcategoryPercent} />
+        <SummaryCell
+          excused={excused}
+          percent={subcategoryPercent}
+          zScore={subcategoryZScore}
+          showZScore={showSubcategoryZ}
+          zScoreLabel={`Z-score for ${subcategory.name}`}
+        />
         {visibleGoals.subcategories.has(subcategory.id) ? (
           <GoalCell
             label={`Goal mark for ${subcategory.name}`}
@@ -1086,6 +1214,7 @@ function SubcategoryCells({
           goalMark: null,
           excused: false,
         };
+        const workZ = workZScores[workIndex];
 
         return (
           <MarkCells
@@ -1094,13 +1223,21 @@ function SubcategoryCells({
             workGrade={workGrade}
             studentId={studentId}
             showGoal={visibleGoals.works.has(work.id)}
+            zScore={workZ?.zScores[studentIndex] ?? null}
+            showZScore={showAssessmentZScores && (workZ?.hasSampleStats ?? false)}
             onChanged={onChanged}
             onError={onError}
             onOpenAssessment={() => onOpenAssessment(work, workGrade)}
           />
         );
       })}
-      <SummaryCell excused={excused} percent={subcategoryPercent} />
+      <SummaryCell
+        excused={excused}
+        percent={subcategoryPercent}
+        zScore={subcategoryZScore}
+        showZScore={showSubcategoryZ}
+        zScoreLabel={`Z-score for ${subcategory.name}`}
+      />
       {visibleGoals.subcategories.has(subcategory.id) ? (
         <GoalCell
           label={`Goal mark for ${subcategory.name}`}
@@ -1119,6 +1256,8 @@ function MarkCells({
   workGrade,
   studentId,
   showGoal,
+  zScore,
+  showZScore,
   onChanged,
   onError,
   onOpenAssessment,
@@ -1127,6 +1266,8 @@ function MarkCells({
   workGrade: StudentWorkGrade;
   studentId: number;
   showGoal: boolean;
+  zScore: number | null;
+  showZScore: boolean;
   onChanged: () => Promise<void>;
   onError: (error: DisplayError | null) => void;
   onOpenAssessment: () => void;
@@ -1240,7 +1381,14 @@ function MarkCells({
       </td>
       <td className={cellClassName}>
         <span className="grade-percent">
-          {presentation?.code ?? formatGradePercent(workGrade.percent)}
+          <span className="grade-percent-with-z">
+            <span>{presentation?.code ?? formatGradePercent(workGrade.percent)}</span>
+            {showZScore ? (
+              <span className="grade-z-score" aria-label={`Z-score for ${work.name}`}>
+                {formatZScore(zScore)}
+              </span>
+            ) : null}
+          </span>
           {workGrade.adjustments.length > 0 ? (
             <AdjustmentMarker workName={work.name} adjustments={workGrade.adjustments} />
           ) : null}
@@ -1408,50 +1556,6 @@ function AdjustmentMarker({
   );
 }
 
-type ClassAverages = ReturnType<typeof classAverages>;
-
-function classAverages(gradebook: ClassGradebook) {
-  const rows = gradebook.students;
-
-  return {
-    course: mean(rows.map((row) => row.coursePercent)),
-    categories: gradebook.categories.map((category, categoryIndex) => ({
-      percent: mean(rows.map((row) => row.categories[categoryIndex]?.percent ?? null)),
-      works: category.works.map((_work, workIndex) => ({
-        percent: mean(
-          rows.map((row) => {
-            const workGrade = row.categories[categoryIndex]?.works[workIndex];
-
-            return workGrade && workCountsTowardAverage(workGrade) ? workGrade.percent : null;
-          }),
-        ),
-      })),
-      subcategories: category.subcategories.map((subcategory, subcategoryIndex) => ({
-        percent: mean(
-          rows.map(
-            (row) =>
-              row.categories[categoryIndex]?.subcategories[subcategoryIndex]?.percent ?? null,
-          ),
-        ),
-        works: subcategory.works.map((_work, workIndex) => {
-          const workGrades = rows.map(
-            (row) =>
-              row.categories[categoryIndex]?.subcategories[subcategoryIndex]?.works[workIndex],
-          );
-
-          return {
-            percent: mean(
-              workGrades.map((workGrade) =>
-                workGrade && workCountsTowardAverage(workGrade) ? workGrade.percent : null,
-              ),
-            ),
-          };
-        }),
-      })),
-    })),
-  };
-}
-
 function assessmentHasNote(notes: string | undefined): boolean {
   return (notes ?? "").trim() !== "";
 }
@@ -1510,12 +1614,122 @@ function findExcuseTarget(
   return { category, subcategory };
 }
 
-function SummaryCell({ excused, percent }: { excused: boolean; percent: number | null }) {
+function SummaryCell({
+  excused,
+  percent,
+  zScore,
+  showZScore,
+  zScoreLabel,
+}: {
+  excused: boolean;
+  percent: number | null;
+  zScore: number | null;
+  showZScore: boolean;
+  zScoreLabel: string;
+}) {
   if (excused) {
     return <td className="grade-table-summary grade-table-summary--excused">Excused</td>;
   }
 
-  return <td className="grade-table-summary">{formatGradePercent(percent)}</td>;
+  return (
+    <td className="grade-table-summary">
+      <PercentWithZScore
+        percent={percent}
+        zScore={zScore}
+        showZScore={showZScore}
+        zScoreLabel={zScoreLabel}
+      />
+    </td>
+  );
+}
+
+function PercentWithZScore({
+  percent,
+  zScore,
+  showZScore,
+  zScoreLabel,
+}: {
+  percent: number | null;
+  zScore: number | null;
+  showZScore: boolean;
+  zScoreLabel: string;
+}) {
+  return (
+    <span className="grade-percent-with-z">
+      <span>{formatGradePercent(percent)}</span>
+      {showZScore ? (
+        <span className="grade-z-score" aria-label={zScoreLabel}>
+          {formatZScore(zScore)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+function ZScoreToggleControls({
+  availability,
+  toggles,
+  onToggle,
+}: {
+  availability: ScopeToggleAvailability;
+  toggles: ZScoreToggleState;
+  onToggle: (scope: ZScoreScope, enabled: boolean) => void;
+}) {
+  const options: Array<{ scope: ZScoreScope; label: string; available: boolean }> = [
+    { scope: "assessments", label: "Assessment z-scores", available: availability.assessments },
+    { scope: "categories", label: "Category z-scores", available: availability.categories },
+    {
+      scope: "subcategories",
+      label: "Sub-category z-scores",
+      available: availability.subcategories,
+    },
+    { scope: "course", label: "Course z-score", available: availability.course },
+  ];
+  const visible = options.filter((option) => option.available);
+
+  if (visible.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="grade-table-z-toggles" role="group" aria-label="Z-score display">
+      {visible.map((option) => (
+        <label key={option.scope} className="grade-table-z-toggle">
+          <input
+            type="checkbox"
+            checked={toggles[option.scope]}
+            onChange={(event) => onToggle(option.scope, event.target.checked)}
+          />
+          {option.label}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function activeZScoreLegendScopes(
+  toggles: ZScoreToggleState,
+  availability: ScopeToggleAvailability,
+): Array<string> {
+  const labels: Array<string> = [];
+
+  if (toggles.assessments && availability.assessments) {
+    labels.push("assessments");
+  }
+
+  if (toggles.categories && availability.categories) {
+    labels.push("categories");
+  }
+
+  if (toggles.subcategories && availability.subcategories) {
+    labels.push("sub-categories");
+  }
+
+  if (toggles.course && availability.course) {
+    labels.push("course");
+  }
+
+  return labels;
 }
 
 function workHeaderDetail(work: GradeWork): string {
