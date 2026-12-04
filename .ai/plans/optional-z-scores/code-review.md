@@ -30,7 +30,7 @@ Reviews skipped: backend-review, ipc-review (no main/preload/drizzle/IPC changes
 - **Problem:** The legend has an id but checkboxes do not use `aria-describedby`.
 - **Impact:** Assistive technology users may miss the definition unless they find the legend text in reading order.
 - **Recommendation:** Point the group or each checkbox at the legend id when the legend is visible.
-- **Status:** Address (small a11y fix).
+- **Status:** Addressed in follow-up commit (`aria-describedby` on the toggle group).
 
 ## Counts
 
@@ -38,4 +38,4 @@ Reviews skipped: backend-review, ipc-review (no main/preload/drizzle/IPC changes
 - High: 0
 - Medium: 2 (findings 1–2)
 - Low: 1 (finding 3)
-- Blocking: none remaining after finding 1 fix (finding 2 deferred)
+- Blocking: none remaining (1 and 3 fixed; 2 deferred)
