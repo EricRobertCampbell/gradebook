@@ -6,7 +6,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.65rem 1rem;
   margin-bottom: 0.65rem;
 }
@@ -16,6 +16,7 @@
   flex-wrap: wrap;
   gap: 0.45rem 0.85rem;
   align-items: center;
+  margin-right: auto;
 }
 
 .grade-table-z-toggle {
