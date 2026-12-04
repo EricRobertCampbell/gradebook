@@ -167,11 +167,9 @@ export function ClassGradeTable({
   }
 
   function setZScoreToggle(scope: ZScoreScope, enabled: boolean): void {
-    setZScoreToggles((current) => {
-      const next = { ...current, [scope]: enabled };
-      writeZScoreToggles(classId, next, localStorage);
-      return next;
-    });
+    const next = { ...zScoreToggles, [scope]: enabled };
+    setZScoreToggles(next);
+    writeZScoreToggles(classId, next, localStorage);
   }
 
   const excuseTarget = excuseEditor ? findExcuseTarget(gradebook, excuseEditor) : null;
@@ -1383,14 +1381,13 @@ function MarkCells({
       </td>
       <td className={cellClassName}>
         <span className="grade-percent">
-          <span className="grade-percent-with-z">
-            <span>{presentation?.code ?? formatGradePercent(workGrade.percent)}</span>
-            {showZScore ? (
-              <span className="grade-z-score" aria-label={`Z-score for ${work.name}`}>
-                {formatZScore(zScore)}
-              </span>
-            ) : null}
-          </span>
+          <PercentWithZScore
+            percent={workGrade.percent}
+            markText={presentation?.code ?? undefined}
+            zScore={zScore}
+            showZScore={showZScore}
+            zScoreLabel={`Z-score for ${work.name}`}
+          />
           {workGrade.adjustments.length > 0 ? (
             <AdjustmentMarker workName={work.name} adjustments={workGrade.adjustments} />
           ) : null}
@@ -1647,21 +1644,26 @@ function SummaryCell({
 
 function PercentWithZScore({
   percent,
+  markText,
   zScore,
   showZScore,
   zScoreLabel,
 }: {
   percent: number | null;
+  markText?: string;
   zScore: number | null;
   showZScore: boolean;
   zScoreLabel: string;
 }) {
+  const formattedZScore = formatZScore(zScore);
+
   return (
     <span className="grade-percent-with-z">
-      <span>{formatGradePercent(percent)}</span>
+      <span>{markText ?? formatGradePercent(percent)}</span>
       {showZScore ? (
-        <span className="grade-z-score" aria-label={zScoreLabel}>
-          {formatZScore(zScore)}
+        <span className="grade-z-score">
+          <span className="visually-hidden">{`${zScoreLabel}: `}</span>
+          {formattedZScore}
         </span>
       ) : null}
     </span>

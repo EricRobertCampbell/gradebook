@@ -39,3 +39,13 @@ Reviews skipped: backend-review, ipc-review (no main/preload/drizzle/IPC changes
 - Medium: 2 (findings 1–2)
 - Low: 1 (finding 3)
 - Blocking: none remaining (1 and 3 fixed; 2 deferred)
+
+## Frontend-review follow-up ([Frontend review z-scores](bc-e10cfe6b-663c-5d27-8f32-7400847e0d64))
+
+| Reported                            | Disposition                                                  |
+| ----------------------------------- | ------------------------------------------------------------ |
+| 1. Rememo `buildClassZScoreModel`   | Deferred (no project `useMemo` pattern; severity downgraded) |
+| 2. `aria-label` hides z-score value | Addressed (visually hidden prefix + visible value)           |
+| 3. Persist inside setState updater  | Addressed                                                    |
+| 4. Duplicate MarkCells markup       | Addressed (`PercentWithZScore` + `markText`)                 |
+| 5. Legend `aria-describedby`        | Already addressed; duplicate of initial finding 3            |

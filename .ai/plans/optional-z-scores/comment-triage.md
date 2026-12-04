@@ -1,15 +1,75 @@
 # Comment triage — optional z-scores
 
-Source: `.ai/plans/optional-z-scores/code-review.md`
+## Summary
 
-| ID  | Summary                                    | Severity | Likelihood | Effort | Disposition        |
-| --- | ------------------------------------------ | -------- | ---------- | ------ | ------------------ |
-| 1   | Toolbar alignment without z-score toggles  | S3       | L1         | E1     | **address** (done) |
-| 2   | No component test for toggle → cell wiring | S3       | L2         | E2     | **defer**          |
-| 3   | Legend not linked via `aria-describedby`   | S4       | L2         | E1     | **address** (done) |
+- Address: initial 1, 3; frontend 2, 3, 4 (done)
+- Band-aid: none
+- Defer: initial 2 (component test); frontend 1 (`useMemo`)
+- Ignore: frontend 5 (duplicate of initial 3, already fixed)
 
-## Notes
+## Items
 
-- Finding 1 fixed with flex-end + `margin-right: auto` on the toggle group.
-- Finding 3 fixed by associating the toggle group with the legend id when any toggle is on.
-- Finding 2 deferred: shared model and storage tests cover the behaviour risk; a ClassGradeTable render harness is out of scope for this change.
+### 1. Toolbar alignment when no z-score toggles are offered
+
+- **Source:** initial code-review finding #1
+- **Severity:** S3 — Medium
+- **Likelihood:** L1 — Probable
+- **Effort:** E1 — Small
+- **Disposition:** address
+- **Rationale:** Layout regression on classes without enough marks. Fixed with flex-end + `margin-right: auto`.
+
+### 2. Missing component-level regression for toggle → cell wiring
+
+- **Source:** initial code-review finding #2
+- **Severity:** S3 — Medium
+- **Likelihood:** L2 — Occasional
+- **Effort:** E2 — Moderate
+- **Disposition:** defer
+- **Rationale:** Shared maths and storage tests cover the main risk; no existing ClassGradeTable render harness.
+- **Suggested follow-up:** Add a focused render test when a grade-table test pattern exists.
+
+### 3. Legend not linked via `aria-describedby`
+
+- **Source:** initial code-review finding #3 / frontend-review finding #5
+- **Severity:** S4 — Low
+- **Likelihood:** L2 — Occasional
+- **Effort:** E1 — Small
+- **Disposition:** address
+- **Rationale:** Cheap a11y win on the toggle group. Frontend finding #5 is the same issue after that fix.
+
+### 4. Full z-score model recomputed on every table render
+
+- **Source:** frontend-review finding #1
+- **Severity:** S4 — Low (reported High; downgraded)
+- **Likelihood:** L2 — Occasional
+- **Effort:** E1 — Small
+- **Disposition:** defer
+- **Rationale:** The repo has no `useMemo` usage. Class averages already came from a full pass every render; project guidance is not to add `useMemo` by default. Severity was overstated without measured lag.
+- **Suggested follow-up:** Profile a large class; introduce memoisation only if the team adopts that pattern project-wide.
+
+### 5. `aria-label` on z-score spans hides the numeric value
+
+- **Source:** frontend-review finding #2
+- **Severity:** S3 — Medium
+- **Likelihood:** L1 — Probable for assistive-technology users
+- **Effort:** E1 — Small
+- **Disposition:** address
+- **Rationale:** Screen readers must hear the formatted z-score. Fixed with a visually hidden label prefix and visible value text.
+
+### 6. Side effect inside the `setZScoreToggles` updater
+
+- **Source:** frontend-review finding #3
+- **Severity:** S4 — Low
+- **Likelihood:** L2 — Occasional (Strict Mode double invoke)
+- **Effort:** E1 — Small
+- **Disposition:** address
+- **Rationale:** Already touching this code; persist outside the updater.
+
+### 7. Duplicated z-score percent markup in `MarkCells`
+
+- **Source:** frontend-review finding #4
+- **Severity:** S4 — Low
+- **Likelihood:** L3 — Unlikely
+- **Effort:** E1 — Small
+- **Disposition:** address
+- **Rationale:** Already editing `PercentWithZScore` for a11y; reuse it from `MarkCells` with optional `markText`.
