@@ -175,6 +175,7 @@ export function ClassGradeTable({
   }
 
   const excuseTarget = excuseEditor ? findExcuseTarget(gradebook, excuseEditor) : null;
+  const zScoreLegendId = useId();
   const activeZScoreScopes = activeZScoreLegendScopes(zScoreToggles, zScoreModel.availability);
 
   return (
@@ -184,6 +185,7 @@ export function ClassGradeTable({
         <ZScoreToggleControls
           availability={zScoreModel.availability}
           toggles={zScoreToggles}
+          legendId={activeZScoreScopes.length > 0 ? zScoreLegendId : undefined}
           onToggle={setZScoreToggle}
         />
         <button
@@ -202,7 +204,7 @@ export function ClassGradeTable({
         </button>
       </div>
       {activeZScoreScopes.length > 0 ? (
-        <p className="grade-table-z-legend" id="grade-table-z-legend">
+        <p className="grade-table-z-legend" id={zScoreLegendId}>
           Z-scores are standard deviations from the class mean for that scope (
           {activeZScoreScopes.join(", ")}).
         </p>
@@ -1669,10 +1671,12 @@ function PercentWithZScore({
 function ZScoreToggleControls({
   availability,
   toggles,
+  legendId,
   onToggle,
 }: {
   availability: ScopeToggleAvailability;
   toggles: ZScoreToggleState;
+  legendId?: string;
   onToggle: (scope: ZScoreScope, enabled: boolean) => void;
 }) {
   const options: Array<{ scope: ZScoreScope; label: string; available: boolean }> = [
@@ -1692,7 +1696,12 @@ function ZScoreToggleControls({
   }
 
   return (
-    <div className="grade-table-z-toggles" role="group" aria-label="Z-score display">
+    <div
+      className="grade-table-z-toggles"
+      role="group"
+      aria-label="Z-score display"
+      aria-describedby={legendId}
+    >
       {visible.map((option) => (
         <label key={option.scope} className="grade-table-z-toggle">
           <input
