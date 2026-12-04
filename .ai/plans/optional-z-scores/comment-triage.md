@@ -2,10 +2,10 @@
 
 ## Summary
 
-- Address: initial 1, 3; frontend 2, 3, 4 (done)
+- Address: initial 1, 3; frontend 2, 3, 4; general/testing 1 (done)
 - Band-aid: none
-- Defer: initial 2 (component test); frontend 1 (`useMemo`)
-- Ignore: frontend 5 (duplicate of initial 3, already fixed)
+- Defer: initial 2 (component test); frontend 1 / general 3 (`useMemo`)
+- Ignore: frontend 5 (duplicate of initial 3); general 2 (duplicate of frontend 3, already fixed)
 
 ## Items
 
@@ -73,3 +73,31 @@
 - **Effort:** E1 — Small
 - **Disposition:** address
 - **Rationale:** Already editing `PercentWithZScore` for a11y; reuse it from `MarkCells` with optional `markText`.
+
+### 8. Missing regression test for floating-point sample SD epsilon
+
+- **Source:** general+testing-review finding #1
+- **Severity:** S3 — Medium
+- **Likelihood:** L2 — Occasional
+- **Effort:** E1 — Small
+- **Disposition:** address
+- **Rationale:** The epsilon exists specifically because `simple-statistics` can return a tiny SD for identical ratios; that path needs a locked test.
+
+### 9. `localStorage` write inside setState updater (re-reported)
+
+- **Source:** general+testing-review finding #2
+- **Severity:** S4 — Low
+- **Likelihood:** L2 — Occasional
+- **Effort:** E1 — Small
+- **Disposition:** ignore
+- **Rationale:** Duplicate of item 6; already fixed outside the updater.
+
+### 10. Full z-score model recomputed every render (re-reported)
+
+- **Source:** general+testing-review finding #3
+- **Severity:** S4 — Low
+- **Likelihood:** L2 — Occasional
+- **Effort:** E1 — Small
+- **Disposition:** defer
+- **Rationale:** Duplicate of item 4; same disposition.
+- **Suggested follow-up:** Same as item 4.

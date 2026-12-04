@@ -1,3 +1,4 @@
+import { sampleStandardDeviation } from "simple-statistics";
 import { describe, expect, it } from "vitest";
 import {
   buildClassZScoreModel,
@@ -19,6 +20,16 @@ describe("sampleSd", () => {
 
   it("returns the sample standard deviation", () => {
     expect(sampleSd([1, 2, 3])).toBeCloseTo(1);
+  });
+
+  it("treats floating-point noise from identical ratios as zero", () => {
+    const identicalRatios = [0.4, 0.4, 0.4];
+    const rawSd = sampleStandardDeviation(identicalRatios);
+
+    expect(rawSd).toBeGreaterThan(0);
+    expect(rawSd).toBeLessThan(1e-12);
+    expect(sampleSd(identicalRatios)).toBe(0);
+    expect(zScoresForPercents(identicalRatios).zScores).toEqual([null, null, null]);
   });
 });
 
